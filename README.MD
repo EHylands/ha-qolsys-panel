@@ -9,6 +9,8 @@ This is a HACS custom integration for **Qolsys Panels** (such as IQ Panel 2+/4/5
 
 This integration is now part of the official HACS store. 
 
+Requires **Home Assistant 2026.5** or newer.
+
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=EHylands&repository=ha-qolsys-panel&category=Integration+)
 
 ## ⚙️ Pairing Configuration

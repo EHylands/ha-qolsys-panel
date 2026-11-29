@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 from typing import Any, cast
 
@@ -22,7 +23,8 @@ from .const import DOMAIN
 # `via_device` (the identifiers tuple) is deprecated in favour of `via_device_id`
 # (the parent device's registry id) and is removed in HA 2027.8.0. Older HA
 # releases don't accept `via_device_id` yet, so detect support at import time and
-# fall back to the tuple form there.
+# fall back to the tuple form there. Drop with HA 2027.8 (see
+# docs/ha-compatibility.md).
 _SUPPORTS_VIA_DEVICE_ID = "via_device_id" in DeviceInfo.__annotations__
 
 
@@ -56,13 +58,18 @@ class QolsysPanelEntity(Entity):
         if info is None or via is None:
             return info
 
-        data = cast("dict[str, Any]", dict(info))
         via_device_id = self._resolve_via_device_id(via)
-        if via_device_id is not None:
-            data["via_device_id"] = via_device_id
-        else:
-            data["via_device"] = via
-        return cast("DeviceInfo", data)
+        link: dict[str, Any] = (
+            {"via_device_id": via_device_id}
+            if via_device_id is not None
+            else {"via_device": via}
+        )
+        # HA 2026.11 turned DeviceInfo into a dataclass (dict-style access is
+        # deprecated, removed in 2027.12.0); older HA has it as a TypedDict. Drop
+        # the TypedDict branch with HA 2027.11 (see docs/ha-compatibility.md).
+        if dataclasses.is_dataclass(info):
+            return cast("DeviceInfo", dataclasses.replace(info, **link))
+        return cast("DeviceInfo", {**info, **link})
 
     def _resolve_via_device_id(self, via: tuple[str, str]) -> str | None:
         """Resolve the parent (panel) device's registry id.
