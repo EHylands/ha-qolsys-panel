@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v1.15.1 (2026-11-29)
+
+### 🐛 Bug Fixes
+
+- Stop dict-style DeviceInfo access deprecated in HA 2026.12
+  ([#197](https://github.com/EHylands/ha-qolsys-panel/pull/197),
+  [`b8681e2`](https://github.com/EHylands/ha-qolsys-panel/commit/b8681e26e9ab1cbc69d7d8cc175b9970dec36f9c))
+
+
 ## v1.15.0 (2026-11-24)
 
 ### 🐛 Bug Fixes
