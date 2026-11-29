@@ -1,5 +1,6 @@
 {
   "name": "Qolsys Panel",
   "content_in_root": false,
-  "persistent_directory": "config"
+  "persistent_directory": "config",
+  "homeassistant": "2026.5.0"
 }

@@ -1,6 +1,7 @@
 """Tests for the Qolsys Panel base entities."""
 
-from typing import cast
+import dataclasses
+from typing import Any, cast
 from unittest.mock import MagicMock
 
 from conftest import PANEL_MAC
@@ -20,6 +21,11 @@ from custom_components.qolsys_panel.entity import (
 )
 
 UID = PANEL_MAC
+
+
+def _as_dict(info: Any) -> dict[str, Any]:
+    """Return a device info's set fields on HA with TypedDict or dataclass infos."""
+    return info.as_dict() if hasattr(info, "as_dict") else dict(info)
 
 
 @pytest.fixture
@@ -194,7 +200,7 @@ def test_device_info_via_device_fallback(
 
     info = entity.device_info
     assert info is not None
-    data = dict(info)
+    data = _as_dict(info)
     assert data["via_device"] == (DOMAIN, UID)
     assert "via_device_id" not in data
 
@@ -215,7 +221,7 @@ def test_device_info_via_device_id(
 
     info = entity.device_info
     assert info is not None
-    data = dict(info)
+    data = _as_dict(info)
     assert data["via_device_id"] == "dev-123"
     assert "via_device" not in data
     registry.async_get_device_by_identifier.assert_called_once_with(
@@ -239,9 +245,55 @@ def test_device_info_via_device_id_parent_missing(
 
     info = entity.device_info
     assert info is not None
-    data = dict(info)
+    data = _as_dict(info)
     assert data["via_device"] == (DOMAIN, UID)
     assert "via_device_id" not in data
+
+
+@dataclasses.dataclass(kw_only=True, slots=True)
+class _DataclassDeviceInfo:
+    """Stand-in for HA 2026.11+'s dataclass DeviceInfo (no dict-style access)."""
+
+    __iter__ = None
+
+    identifiers: set[tuple[str, str]] | None = None
+    name: str | None = None
+    via_device: tuple[str, str] | None = None
+    via_device_id: str | None = None
+
+    def keys(self) -> None:
+        """Fail like the deprecated mapping access would eventually."""
+        raise AssertionError("dict-style access on a dataclass DeviceInfo")
+
+
+@pytest.mark.parametrize(
+    ("device_id", "expected"),
+    [
+        ("dev-123", {"via_device_id": "dev-123", "via_device": None}),
+        (None, {"via_device_id": None, "via_device": (DOMAIN, UID)}),
+    ],
+)
+def test_device_info_dataclass(
+    controller: MagicMock,
+    monkeypatch: pytest.MonkeyPatch,
+    device_id: str | None,
+    expected: dict[str, Any],
+) -> None:
+    """On HA with dataclass device infos, the link is set without dict access."""
+    monkeypatch.setattr(
+        QolsysZoneEntity, "_resolve_via_device_id", lambda self, via: device_id
+    )
+    entity = QolsysZoneEntity(controller, "1", UID)
+    original = _DataclassDeviceInfo(identifiers={(DOMAIN, "zone1")}, name="Zone1")
+    entity._attr_device_info = cast("Any", original)
+
+    info = cast("Any", entity.device_info)
+    assert isinstance(info, _DataclassDeviceInfo)
+    assert info is not original
+    assert info.identifiers == {(DOMAIN, "zone1")}
+    assert info.name == "Zone1"
+    assert info.via_device_id == expected["via_device_id"]
+    assert info.via_device == expected["via_device"]
 
 
 def test_device_info_no_parent_link(controller: MagicMock) -> None:
@@ -250,6 +302,6 @@ def test_device_info_no_parent_link(controller: MagicMock) -> None:
 
     info = entity.device_info
     assert info is not None
-    data = dict(info)
+    data = _as_dict(info)
     assert "via_device" not in data
     assert "via_device_id" not in data
