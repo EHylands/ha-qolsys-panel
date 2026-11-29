@@ -100,7 +100,8 @@ class AutomationDevice_Climate(QolsysAutomationDeviceEntity, ClimateEntity):
     # target_temperature_high, target_temperature_low) keep the entity working on
     # HA <= 2026.10, which has no native_* support. When both are present HA 2026.11+
     # uses the native one and emits no deprecation warning. Remove the aliases once
-    # the minimum supported HA is 2026.11 (hard removal in HA 2027.11).
+    # the minimum supported HA is 2026.11 (hard removal in HA 2027.11), i.e. with
+    # HA 2027.11 (see docs/ha-compatibility.md).
 
     @property
     def native_current_temperature(self) -> float | None:
