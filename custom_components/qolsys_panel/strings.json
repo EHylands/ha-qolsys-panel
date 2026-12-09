@@ -101,6 +101,21 @@
     }
   },
   "exceptions": {
+    "panel_setting_unavailable": {
+      "message": "Panel setting is unavailable"
+    },
+    "panel_setting_locked": {
+      "message": "Trouble settings are locked or compliance mode is unknown"
+    },
+    "panel_setting_rejected": {
+      "message": "Panel did not acknowledge the setting request"
+    },
+    "panel_setting_unconfirmed": {
+      "message": "Panel acknowledged the request but did not confirm the new setting"
+    },
+    "panel_setting_range": {
+      "message": "Value is outside the supported panel range"
+    },
     "integration_not_found": {
       "message": "Integration \"{target}\" not found in registry."
     },
@@ -157,6 +172,55 @@
     }
   },
   "entity": {
+    "switch": {
+      "enable_all_trouble_beeps": {
+        "name": "Trouble beeps"
+      },
+      "touch_sounds": {
+        "name": "Touch sounds"
+      },
+      "led_indicator_always": {
+        "name": "LED indicator always on"
+      },
+      "screen_lock": {
+        "name": "Screen lock"
+      },
+      "auto_stay": {
+        "name": "Auto stay"
+      },
+      "secure_arming": {
+        "name": "Secure arming"
+      },
+      "auto_exit_extension": {
+        "name": "Auto exit time extension"
+      },
+      "auto_bypass": {
+        "name": "Auto bypass"
+      },
+      "final_exit_door_arming": {
+        "name": "Final exit door arming"
+      },
+      "no_arm_low_battery": {
+        "name": "Refuse arming on low battery"
+      },
+      "troublebeeps_for_sensor_low_battery": {
+        "name": "Sensor low battery trouble beeps"
+      },
+      "troublebeeps_for_sensor_tampered_state": {
+        "name": "Sensor tamper trouble beeps"
+      },
+      "troublebeeps_for_panel_tampered_state": {
+        "name": "Panel tamper trouble beeps"
+      }
+    },
+    "number": {
+      "troblebeepstimeout": {
+        "name": "Trouble beep interval"
+      },
+      "panel_volume": {
+        "name": "Master volume"
+      }
+    },
     "sensor": {
       "latest_dbm": {
         "name": "Latest dBm"
