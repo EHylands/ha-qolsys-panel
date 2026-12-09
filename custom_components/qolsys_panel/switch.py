@@ -16,6 +16,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from . import QolsysPanelConfigEntry
 from .const import DOMAIN
 from .entity import QolsysAutomationDeviceEntity, QolsysPartitionEntity
+from .panel_settings import SWITCH_SETTINGS, PanelSettingEntity, read_bool
 
 PARALLEL_UPDATES = 0
 
@@ -68,6 +69,12 @@ async def async_setup_entry(
                 )
             )
 
+    for description in SWITCH_SETTINGS:
+        if (
+            read_bool(QolsysPanel.panel.db.get_setting_panel(description.key))
+            is not None
+        ):
+            entities.append(PanelSettingSwitch(QolsysPanel, unique_id, description))
     async_add_entities(entities)
 
 
@@ -279,3 +286,19 @@ class PartitionSwitch_SilentDisarming(
     def turn_off(self, **kwargs: Any) -> None:
         """Turn the switch off."""
         self._partition.command_arm_stay_silent_disarming = False
+
+
+class PanelSettingSwitch(PanelSettingEntity, SwitchEntity):
+    @property
+    def available(self) -> bool:
+        return super().available and read_bool(self.setting_value()) is not None
+
+    @property
+    def is_on(self) -> bool | None:
+        return read_bool(self.setting_value())
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self.write(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self.write(False)
