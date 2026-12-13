@@ -175,6 +175,14 @@ The integration emulates an IQ Remote and exposes the panel's capabilities to Ho
 - **Weather** (`weather`): the panel's weather forecast.
 - **Peek In Picture** (`image`): the most recent Peek In snapshot; refreshed by the `update_picture_peek_in` action.
 
+### Panel configuration controls
+
+Panel-wide configuration switches are added only when the synchronized panel database reports a recognized boolean value: trouble beeps (all, sensor low battery, sensor tamper, panel tamper), touch sounds, LED indicator, screen lock, auto stay, secure arming, auto exit extension, auto bypass, final exit door arming, and refusal to arm with a low battery. Missing or unrecognized settings create no entity. These controls do not add optional doorbell, camera, or external-siren features.
+
+A number entity exposes the trouble-beep interval (3–60 minutes) when reported. Master volume (0–15) is also exposed as a number only when its current value is available; the existing master-volume action remains unchanged.
+
+Setup, state refresh, and reload read the panel's existing values and never apply defaults or restore configuration values to the panel. Changes occur only when a user explicitly operates a control. The new setting commands require acknowledgment and a matching panel update before reporting success. Trouble-setting changes are refused when EN Grade 2 is enabled or its state is unknown. The integration's existing panel compatibility checks are unchanged.
+
 ### Zones (security sensors)
 
 - **Binary sensor** (`binary_sensor`): open/closed (or motion, etc.) status for each zone, plus per-zone Unreachable, Tamper, Battery and AC-status sensors.

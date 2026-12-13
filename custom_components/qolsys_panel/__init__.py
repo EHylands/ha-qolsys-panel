@@ -33,6 +33,7 @@ from .const import (
     OPTION_MQTT_QOS,
     OPTION_MQTT_TIMEOUT,
 )
+from .panel_settings import SWITCH_SETTINGS
 from .services import async_setup_services
 from .types import QolsysPanelConfigEntry
 from .utils import get_local_ip
@@ -43,6 +44,7 @@ PLATFORMS: list[Platform] = [
     Platform.ALARM_CONTROL_PANEL,
     Platform.BINARY_SENSOR,
     Platform.SENSOR,
+    Platform.NUMBER,
     Platform.LIGHT,
     Platform.SWITCH,
     Platform.LOCK,
@@ -143,6 +145,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: QolsysPanelConfigEntry) 
     QolsysPanel.settings.mqtt_command_timeout = entry.options.get(
         OPTION_MQTT_COMMAND_TIMEOUT, QolsysPanel.settings.mqtt_command_timeout
     )
+
+    # Subscribe to audited settings before the initial database is synchronized.
+    QolsysPanel.panel.settings_panel.extend(
+        d.key for d in SWITCH_SETTINGS if d.key not in QolsysPanel.panel.settings_panel
+    )
+    QolsysPanel.panel.settings_panel.append("TROBLEBEEPSTIMEOUT")
 
     # Start the controller (long-lived) and, separately, wait for the CONNECTED state.
     # The controller runs as a config entry background task, so HA cancels it
