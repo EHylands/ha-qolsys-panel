@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 
 from conftest import PANEL_MAC, set_zone_status
 import pytest
+from qolsys_controller.automation.service_notification import NotificationService
 from qolsys_controller.enum_qolsys import (
     ControllerState,
     PartitionAlarmType,
@@ -17,7 +18,9 @@ from qolsys_controller.enum_qolsys import (
 from qolsys_controller.zone import QolsysZone
 
 from custom_components.qolsys_panel.binary_sensor import (
+    NOTIFICATION_SENSORS,
     PANEL_SENSOR,
+    AutomationDevice_Notification,
     AutomationDevice_Status,
     PanelSensor,
     PartitionAlarmSensor,
@@ -28,6 +31,7 @@ from custom_components.qolsys_panel.binary_sensor import (
     QolsysDoorbellSensor,
     QolsysIpCameraMotionSensor,
     QolsysIpCameraPressSensor,
+    QolsysNotificationBinarySensorEntityDescription,
     ZoneSensor_ACStatus,
     ZoneSensor_BatteryStatus,
     ZoneSensor_Tamper,
@@ -662,3 +666,103 @@ class TestIpCameraSensors:
         cast(MagicMock, sensor._camera).unregister.assert_any_call(
             case.notification, callback
         )
+
+
+HOME_SECURITY = 0x07
+ACCESS_CONTROL = 0x06
+
+
+def _notification_service(
+    controller: MagicMock, supported: dict[int, list[int]], endpoint: int = 0
+) -> NotificationService:
+    """Attach a real NotificationService to the fixture's automation device."""
+    device = controller.state.automation_devices[0]
+    service = NotificationService(device, endpoint)
+    for notification_type, events in supported.items():
+        service.set_supported(notification_type, events)
+    device.service_get.return_value = service
+    controller.state.automation_device.return_value = device
+    device.service_get_protocol.side_effect = lambda service_type: (
+        [service] if service_type is NotificationService else []
+    )
+    return service
+
+
+def _description(key: str) -> QolsysNotificationBinarySensorEntityDescription:
+    return next(d for d in NOTIFICATION_SENSORS if d.key == key)
+
+
+async def test_async_setup_entry_creates_notification_sensors(
+    hass: HomeAssistant, controller: MagicMock
+) -> None:
+    """Only the notification sensors the device supports are created."""
+    # Ring contact sensor: Home Security intrusion, tamper, magnetic interference.
+    _notification_service(controller, {HOME_SECURITY: [2, 3, 11]})
+    config_entry = MagicMock()
+    config_entry.runtime_data = controller
+    config_entry.unique_id = UID
+    add_entities = MagicMock()
+
+    await async_setup_entry(hass, config_entry, add_entities)
+
+    entities = add_entities.call_args.args[0]
+    notification = [e for e in entities if isinstance(e, AutomationDevice_Notification)]
+    assert sorted(e.entity_description.key for e in notification) == [
+        "intrusion",
+        "tamper",
+    ]
+
+
+def test_notification_intrusion_sensor(controller: MagicMock) -> None:
+    """Intrusion follows Home Security intrusion / idle events."""
+    service = _notification_service(controller, {HOME_SECURITY: [2, 3]})
+    sensor = AutomationDevice_Notification(
+        controller, "5", 0, UID, _description("intrusion")
+    )
+    assert sensor.unique_id == f"{UID}_autdev_5_notification0_intrusion"
+    assert sensor.device_class == BinarySensorDeviceClass.SAFETY
+    assert sensor.is_on is None
+
+    service.handle_event(HOME_SECURITY, 0x02)
+    assert sensor.is_on is True
+    service.handle_event(HOME_SECURITY, 0x00, bytes([0x02]))
+    assert sensor.is_on is False
+
+
+def test_notification_tamper_sensor(controller: MagicMock) -> None:
+    """Tamper is a diagnostic sensor cleared by an idle event for it."""
+    service = _notification_service(controller, {HOME_SECURITY: [2, 3]})
+    sensor = AutomationDevice_Notification(
+        controller, "5", 0, UID, _description("tamper")
+    )
+    assert sensor.device_class == BinarySensorDeviceClass.TAMPER
+    assert sensor.entity_category is not None
+
+    service.handle_event(HOME_SECURITY, 0x03)
+    assert sensor.is_on is True
+    service.handle_event(HOME_SECURITY, 0x00, bytes([0x03]))
+    assert sensor.is_on is False
+
+
+def test_notification_door_sensor(controller: MagicMock) -> None:
+    """Door follows Access Control open / closed events."""
+    service = _notification_service(controller, {ACCESS_CONTROL: [0x16, 0x17]})
+    sensor = AutomationDevice_Notification(
+        controller, "5", 0, UID, _description("door")
+    )
+    assert sensor.device_class == BinarySensorDeviceClass.DOOR
+
+    service.handle_event(ACCESS_CONTROL, 0x16)
+    assert sensor.is_on is True
+    service.handle_event(ACCESS_CONTROL, 0x17)
+    assert sensor.is_on is False
+
+
+def test_notification_sensor_endpoint_name(controller: MagicMock) -> None:
+    """Sensors on a secondary endpoint carry the endpoint in name and unique id."""
+    _notification_service(controller, {HOME_SECURITY: [8]}, endpoint=2)
+    sensor = AutomationDevice_Notification(
+        controller, "5", 2, UID, _description("motion")
+    )
+    assert sensor.unique_id == f"{UID}_autdev_5_notification2_motion"
+    assert sensor._attr_name == "Motion Endpoint 2"
