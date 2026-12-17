@@ -190,7 +190,7 @@ Depending on the device type, the integration creates the matching platform enti
 - **Cover** (`cover`) and **Valve** (`valve`): controllable openings.
 - **Siren** (`siren`).
 - **Sensors** (`sensor`): battery level, generic sensor readings and energy-meter values.
-- **Binary sensor** (`binary_sensor`): device reachability/status.
+- **Binary sensor** (`binary_sensor`): device reachability/status, and the states of Z-Wave devices that report through **Notifications** (contact, motion and tamper sensors paired to the panel's Z-Wave controller, often listed as *Other Devices*). Depending on the events the device advertises, the integration creates `Intrusion` (Home Security intrusion, e.g. contact sensors such as the Ring Alarm Contact Sensor), `Door` (Access Control door/window open/closed), `Motion` and `Tamper` sensors. Battery sensors only report changes, so the state is restored at startup from the panel's Z-Wave history when possible; otherwise it stays unknown until the next event.
 - **Event** (`event`): Z-Wave **Central Scene** buttons (scene controllers, wall remotes, etc.). The integration creates one `button`-class event entity per supported scene (button) on each Central Scene endpoint — named `Scene <n>` (with `Endpoint <e>` appended for multi-endpoint devices). These entities are stateless: each key press reported by the panel fires the matching event type (`single_tap`, `double_tap`, `hold`, `release`, …, as advertised by the device), letting you trigger Home Assistant automations directly from button presses.
 
 ### Actions
@@ -281,6 +281,7 @@ Only devices that the panel no longer reports are removed. Devices still present
 | External Siren   | ✅     | ❌     | ❌    | ❌    |
 | Garage Door      | ✅     | ❌     | ❌    | ✅    |
 | Light            | ✅     | ✅     | ✅    | ✅    |
+| Notification Sensor (contact, motion, tamper) | 🛠️     | ❌     | ❌    | ❌    |
 | Scene Controller (Central Scene) | ✅     | ❌     | ❌    | ❌    |
 | Smart Outlet     | 🛠️     | ❌     | ❌    | ❌    |
 | Thermometer      | ✅     | ❌     | ❌    | ❌    |
