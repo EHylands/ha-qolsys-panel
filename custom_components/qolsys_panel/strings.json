@@ -311,6 +311,9 @@
       },
       "camera_doorbell": {
         "name": "Doorbell"
+      },
+      "lock_activity": {
+        "name": "Activity"
       }
     }
   },
