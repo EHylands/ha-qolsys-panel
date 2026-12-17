@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime
 import logging
 import time
 from typing import Any
 
 from qolsys_controller import qolsys_controller
+from qolsys_controller.automation.service_notification import NotificationService
 from qolsys_controller.automation.service_status import StatusService
 from qolsys_controller.enum_qolsys import (
     PartitionAlarmType,
     PartitionQuickExitState,
     QolsysNotification,
+    QolsysNotificationType,
     ZoneSensorType,
 )
 
@@ -105,6 +108,49 @@ PANEL_SENSOR = [
 ]
 
 
+@dataclass(frozen=True, kw_only=True)
+class QolsysNotificationBinarySensorEntityDescription(BinarySensorEntityDescription):
+    """Describes a binary sensor backed by an automation device notification state."""
+
+    notification_type: QolsysNotificationType
+
+
+# Mirrors the Z-Wave JS notification binary sensors for the same event groups.
+NOTIFICATION_SENSORS: tuple[QolsysNotificationBinarySensorEntityDescription, ...] = (
+    QolsysNotificationBinarySensorEntityDescription(
+        key="intrusion",
+        translation_key="notification_intrusion",
+        notification_type=QolsysNotificationType.INTRUSION,
+        device_class=BinarySensorDeviceClass.SAFETY,
+    ),
+    QolsysNotificationBinarySensorEntityDescription(
+        key="door",
+        translation_key="notification_door",
+        notification_type=QolsysNotificationType.DOOR,
+        device_class=BinarySensorDeviceClass.DOOR,
+    ),
+    QolsysNotificationBinarySensorEntityDescription(
+        key="motion",
+        translation_key="notification_motion",
+        notification_type=QolsysNotificationType.MOTION,
+        device_class=BinarySensorDeviceClass.MOTION,
+    ),
+    QolsysNotificationBinarySensorEntityDescription(
+        key="glass_breakage",
+        translation_key="notification_glass_breakage",
+        notification_type=QolsysNotificationType.GLASS_BREAKAGE,
+        device_class=BinarySensorDeviceClass.SAFETY,
+    ),
+    QolsysNotificationBinarySensorEntityDescription(
+        key="tamper",
+        translation_key="notification_tamper",
+        notification_type=QolsysNotificationType.TAMPER,
+        device_class=BinarySensorDeviceClass.TAMPER,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     config_entry: QolsysPanelConfigEntry,
@@ -164,6 +210,23 @@ async def async_setup_entry(
                     service.endpoint,
                     unique_id,
                 )
+            )
+
+    # Add Automation Device Notification Sensors (intrusion, door, motion, glass breakage, tamper)
+    for device in QolsysPanel.state.automation_devices:
+        for service in device.service_get_protocol(NotificationService):
+            if not isinstance(service, NotificationService):
+                continue
+            entities.extend(
+                AutomationDevice_Notification(
+                    QolsysPanel,
+                    device.virtual_node_id,
+                    service.endpoint,
+                    unique_id,
+                    description,
+                )
+                for description in NOTIFICATION_SENSORS
+                if service.supports(description.notification_type)
             )
 
     # Add IP (doorbell) Camera Binary Sensors (motion and key press)
@@ -777,3 +840,35 @@ class AutomationDevice_Status(QolsysAutomationDeviceEntity, BinarySensorEntity):
     @property
     def is_on(self) -> bool:
         return self._service.is_malfunctioning
+
+
+class AutomationDevice_Notification(QolsysAutomationDeviceEntity, BinarySensorEntity):
+    """A binary sensor entity for an Automation Device notification state."""
+
+    entity_description: QolsysNotificationBinarySensorEntityDescription
+
+    def __init__(
+        self,
+        QolsysPanel: qolsys_controller,
+        virtual_node_id: str,
+        endpoint: int,
+        unique_id: str,
+        description: QolsysNotificationBinarySensorEntityDescription,
+    ) -> None:
+        super().__init__(QolsysPanel, virtual_node_id, unique_id)
+        self.entity_description = description
+        self._attr_unique_id = (
+            f"{self._autdev_unique_id}_notification{endpoint}_{description.key}"
+        )
+        if endpoint != 0:
+            self._attr_translation_key = f"{description.translation_key}_endpoint"
+            self._attr_translation_placeholders = {"endpoint": str(endpoint)}
+
+        service = self._autdev.service_get(NotificationService, endpoint)
+        assert service is not None
+        self._service: NotificationService = service
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return the notification state, or None until it is known."""
+        return self._service.state(self.entity_description.notification_type)
