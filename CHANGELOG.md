@@ -2,6 +2,22 @@
 
 <!-- version list -->
 
+## v1.17.0-beta.1 (2026-12-17)
+
+### 🐛 Bug Fixes
+
+- Bump qolsys-controller to 1.15.0-beta.1
+  ([`3b980af`](https://github.com/EHylands/ha-qolsys-panel/commit/3b980af2da0cfce72cf88b4cce14f8262e472bea))
+
+### ✨ Features
+
+- Readme
+  ([`f909c76`](https://github.com/EHylands/ha-qolsys-panel/commit/f909c76080f5f14fa8615e9a2329fb4c990e16cf))
+
+- Z-Wave notification service binary sensors
+  ([`61f013f`](https://github.com/EHylands/ha-qolsys-panel/commit/61f013f9f7c0c8a0b4c3120784f790f83d56a040))
+
+
 ## v1.16.0 (2026-12-17)
 
 ### 🐛 Bug Fixes
