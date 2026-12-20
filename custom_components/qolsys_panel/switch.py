@@ -110,6 +110,7 @@ class PartitionSwitch_ExitSounds(QolsysPartitionEntity, SwitchEntity, RestoreEnt
         super().__init__(QolsysPanel, partition_id, unique_id)
         self._attr_unique_id = f"{self._partition_unique_id}_arming_exit_sounds"
         self._attr_name = "Exit Sounds"
+        self._attr_translation_key = "exit_sounds"
         self._attr_device_class = SwitchDeviceClass.SWITCH
 
     async def async_added_to_hass(self) -> None:
@@ -146,6 +147,7 @@ class PartitionSwitch_EntryDelay(QolsysPartitionEntity, SwitchEntity, RestoreEnt
         super().__init__(QolsysPanel, partition_id, unique_id)
         self._attr_unique_id = f"{self._partition_unique_id}_command_arm_entry_delay"
         self._attr_name = "Entry Delay"
+        self._attr_translation_key = "entry_delay"
         self._attr_device_class = SwitchDeviceClass.SWITCH
 
     async def async_added_to_hass(self) -> None:
@@ -189,6 +191,7 @@ class PartitionSwitch_ForceArm(QolsysPartitionEntity, SwitchEntity):
         super().__init__(QolsysPanel, partition_id, unique_id)
         self._attr_unique_id = f"{self._partition_unique_id}_command_force_arm"
         self._attr_name = "Force Arm"
+        self._attr_translation_key = "force_arm"
         self._attr_device_class = SwitchDeviceClass.SWITCH
 
     @property
@@ -217,6 +220,7 @@ class PartitionSwitch_ArmStayInstant(
         super().__init__(QolsysPanel, partition_id, unique_id)
         self._attr_unique_id = f"{self._partition_unique_id}_arm_stay_instant"
         self._attr_name = "Arm Stay Instant"
+        self._attr_translation_key = "arm_stay_instant"
         self._attr_device_class = SwitchDeviceClass.SWITCH
 
     async def async_added_to_hass(self) -> None:
@@ -255,6 +259,7 @@ class PartitionSwitch_SilentDisarming(
         super().__init__(QolsysPanel, partition_id, unique_id)
         self._attr_unique_id = f"{self._partition_unique_id}_arm_stay_silent_disarming"
         self._attr_name = "Arm Stay Silent Disarming"
+        self._attr_translation_key = "arm_stay_silent_disarming"
         self._attr_device_class = SwitchDeviceClass.SWITCH
 
     async def async_added_to_hass(self) -> None:

@@ -6,6 +6,51 @@
       },
       "chime": {
         "default": "mdi:bell-ring"
+      },
+      "partition_quick_exit": {
+        "default": "mdi:exit-run"
+      }
+    },
+    "sensor": {
+      "last_error": {
+        "default": "mdi:alert-circle-outline"
+      }
+    },
+    "image": {
+      "peek_in_picture": {
+        "default": "mdi:camera"
+      }
+    },
+    "switch": {
+      "exit_sounds": {
+        "default": "mdi:volume-off",
+        "state": {
+          "on": "mdi:volume-high"
+        }
+      },
+      "entry_delay": {
+        "default": "mdi:timer-off-outline",
+        "state": {
+          "on": "mdi:timer-outline"
+        }
+      },
+      "force_arm": {
+        "default": "mdi:shield-alert-outline",
+        "state": {
+          "on": "mdi:shield-alert"
+        }
+      },
+      "arm_stay_instant": {
+        "default": "mdi:shield-home-outline",
+        "state": {
+          "on": "mdi:shield-home"
+        }
+      },
+      "arm_stay_silent_disarming": {
+        "default": "mdi:volume-high",
+        "state": {
+          "on": "mdi:volume-mute"
+        }
       }
     }
   }
