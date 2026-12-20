@@ -19,6 +19,9 @@ PANEL_MODEL = "IQ Panel 4"
 PANEL_IMEI = "123456789012345"
 RANDOM_MAC = "aa:bb:cc:dd:ee:01"
 PLUGIN_IP = "192.168.1.2"
+# A second interface, e.g. a VLAN the panel lives on.
+OTHER_PLUGIN_IP = "10.0.20.2"
+LOCAL_IPS = {PLUGIN_IP: "eth0", OTHER_PLUGIN_IP: "eth1"}
 
 
 def set_zone_status(zone: MagicMock, status: ZoneStatus) -> None:
@@ -78,6 +81,10 @@ def mock_qolsys_controller() -> Generator[MagicMock]:
         patch(
             "custom_components.qolsys_panel.config_flow.get_local_ip",
             return_value=PLUGIN_IP,
+        ),
+        patch(
+            "custom_components.qolsys_panel.config_flow.get_local_ips",
+            return_value=LOCAL_IPS,
         ),
     ):
         yield controller

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping
+import ipaddress
 import logging
 from pathlib import Path
 import random
@@ -32,6 +33,7 @@ from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 
 from .const import (
     CONF_IMEI,
+    CONF_PLUGIN_IP,
     CONF_RANDOM_MAC,
     CONFIG_DIR,
     DEFAULT_ARM_CODE_REQUIRED,
@@ -57,7 +59,7 @@ from .const import (
     SECTION_ADVANCED,
 )
 from .types import QolsysPanelConfigEntry
-from .utils import get_local_ip
+from .utils import get_local_ip, get_local_ips
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -163,6 +165,46 @@ class QolsysPanelConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return pki_list
 
+    async def _async_plugin_ip_field(self) -> dict[vol.Marker, Any]:
+        """Return the form field for the IP address the pairing server binds to.
+
+        Lists every IPv4 address on the host, marking and preselecting the
+        default network interface's address. A custom value is accepted for
+        setups where the right address isn't listed.
+        """
+        default_ip = await get_local_ip(hass=self.hass)
+        options = []
+        for ip, interface in (await get_local_ips(self.hass)).items():
+            label = f"{ip} ({interface})"
+            if ip == default_ip:
+                label += " (Default)"
+            options.append({"value": ip, "label": label})
+        return {
+            vol.Required(CONF_PLUGIN_IP, default=default_ip or vol.UNDEFINED): selector(
+                {
+                    "select": {
+                        "options": options,
+                        "multiple": False,
+                        "custom_value": True,
+                        "mode": "dropdown",
+                    }
+                }
+            ),
+        }
+
+    def _set_plugin_ip(self, plugin_ip: str) -> dict[str, str]:
+        """Validate and record the plugin IP the pairing server binds to."""
+        self._error_placeholders = {}
+        try:
+            ipaddress.IPv4Address(plugin_ip)
+        except ValueError:
+            _LOGGER.error("Invalid Plugin IP: %s", plugin_ip)
+            self._error_placeholders = {"plugin_ip": plugin_ip}
+            return {"base": "invalid_plugin_ip"}
+
+        self._plugin_ip = plugin_ip
+        return {}
+
     async def async_step_dhcp(
         self, discovery_info: DhcpServiceInfo
     ) -> ConfigFlowResult:
@@ -239,16 +281,26 @@ class QolsysPanelConfigFlow(ConfigFlow, domain=DOMAIN):
         """
         self._config_directory = Path(self.hass.config.config_dir) / CONFIG_DIR
 
-        # First display: the instructions form (subnet check + open the IQ Remote page).
-        if user_input is None and self._pairing_task is None:
-            return self.async_show_form(step_id="pki_autodiscovery")
-
         # Run pairing as a background task instead of blocking the flow's HTTP request.
         if self._pairing_task is None:
-            # Cache the local IP and pick the pairing port up front so the progress
-            # message can show where the panel should connect. The pairing server binds
-            # and advertises settings.pairing_port when it is set.
-            self._plugin_ip = await get_local_ip(hass=self.hass)
+            # First display (or an invalid plugin IP): the instructions form (subnet
+            # check + open the IQ Remote page) with the plugin IP to pair from.
+            errors = (
+                self._set_plugin_ip(user_input[CONF_PLUGIN_IP])
+                if user_input is not None
+                else {}
+            )
+            if user_input is None or errors:
+                return self.async_show_form(
+                    step_id="pki_autodiscovery",
+                    data_schema=vol.Schema(await self._async_plugin_ip_field()),
+                    errors=errors or None,
+                    description_placeholders=self._error_placeholders,
+                )
+
+            # Pick the pairing port up front so the progress message can show where
+            # the panel should connect. The pairing server binds and advertises
+            # settings.pairing_port when it is set.
             self._pairing_port = random.randint(50000, 55000)
             self._QolsysPanel.settings.pairing_port = self._pairing_port
             self._pairing_task = self.hass.async_create_task(
@@ -531,7 +583,11 @@ class QolsysPanelConfigFlow(ConfigFlow, domain=DOMAIN):
             self._config_directory.resolve()
         )
         self._QolsysPanel.settings.panel_ip = host
-        self._QolsysPanel.settings.plugin_ip = await get_local_ip(hass=self.hass)
+        # The plugin IP is only chosen when pairing (the pairing server binds to
+        # it); otherwise use the default interface's address.
+        self._QolsysPanel.settings.plugin_ip = self._plugin_ip or await get_local_ip(
+            hass=self.hass
+        )
         self._QolsysPanel.settings.random_mac = random_mac
         self._QolsysPanel.settings.auto_discover_pki = False
         self._QolsysPanel.settings.pairing_resume = resume_pairing

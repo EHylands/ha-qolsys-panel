@@ -5,6 +5,8 @@ CONFIG_DIR = "qolsys_panel"
 
 CONF_RANDOM_MAC = "random_mac"
 CONF_IMEI = "imei"
+# Pairing form field: the IP address the pairing server binds to and advertises.
+CONF_PLUGIN_IP = "plugin_ip"
 
 OPTION_MOTION_SENSOR_DELAY_ENABLED = "option_motion_sensor_delay_enabled"
 OPTION_MOTION_SENSOR_DELAY = "option_motion_sensor_delay"

@@ -31,7 +31,13 @@
       },
       "pki_autodiscovery":{
         "title": "Qolsys Panel - Automatic Panel Discovery",
-        "description": "Autodiscovery Mode:\n1. Make sure Home Assistant and the panel are on the same subnet\n2. Open the IQ Remote pairing page on the Qolsys Panel\n\nPress Submit to start pairing."
+        "description": "Autodiscovery Mode:\n1. Make sure Home Assistant and the panel are on the same subnet\n2. Open the IQ Remote pairing page on the Qolsys Panel\n\nPress Submit to start pairing.",
+        "data": {
+          "plugin_ip": "Home Assistant IP Address"
+        },
+        "data_description": {
+          "plugin_ip": "Address the panel connects to while pairing. Lists the adapters enabled in Settings → System → Network, with the default one selected; pick the one on the panel's network."
+        }
       },
       "existing_pki":{
         "title": "Qolsys Panel - Existing PKI",

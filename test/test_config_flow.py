@@ -5,10 +5,11 @@ from collections.abc import Iterable
 import logging
 from pathlib import Path
 from ssl import SSLError
-from typing import cast
-from unittest.mock import AsyncMock, MagicMock
+from typing import Any, cast
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from conftest import (
+    OTHER_PLUGIN_IP,
     PANEL_HOST,
     PANEL_IMEI,
     PANEL_MAC,
@@ -20,10 +21,12 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from qolsys_controller import qolsys_controller
 from qolsys_controller.errors import QolsysConfigError, QolsysMqttError, QolsysSslError
+import voluptuous as vol
 
 from custom_components.qolsys_panel.config_flow import _CONFIG_FLOW_DEBUG_LOGGERS
 from custom_components.qolsys_panel.const import (
     CONF_IMEI,
+    CONF_PLUGIN_IP,
     CONF_RANDOM_MAC,
     DOMAIN,
     OPTION_ARM_CODE,
@@ -133,6 +136,14 @@ async def _run_pairing_flow(hass: HomeAssistant):
     result = await _start_menu_step(hass, "pki_autodiscovery")
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     return await _drive_pairing(hass, result)
+
+
+def _plugin_ip_select(result) -> dict[str, Any]:
+    """Return the plugin IP select selector config from a form result."""
+    schema = result["data_schema"].schema
+    key = next(k for k in schema if k == CONF_PLUGIN_IP)
+    default = key.default() if callable(key.default) else key.default
+    return {"default": default, **schema[key].config}
 
 
 async def test_user_menu(hass: HomeAssistant, mock_qolsys_controller: MagicMock):
@@ -391,6 +402,85 @@ async def test_pki_autodiscovery_flow(
     assert len(mock_setup_entry.mock_calls) == 1
 
 
+async def test_pki_autodiscovery_offers_local_ips(
+    hass: HomeAssistant, mock_qolsys_controller: MagicMock
+):
+    """The pairing form lists each local address, preselecting the default interface's."""
+    result = await _start_menu_step(hass, "pki_autodiscovery")
+    assert result["type"] is FlowResultType.FORM
+
+    select = _plugin_ip_select(result)
+    assert select["default"] == PLUGIN_IP
+    assert select["custom_value"] is True
+    assert [option["value"] for option in select["options"]] == [
+        PLUGIN_IP,
+        OTHER_PLUGIN_IP,
+    ]
+    assert [option["label"] for option in select["options"]] == [
+        f"{PLUGIN_IP} (eth0) (Default)",
+        f"{OTHER_PLUGIN_IP} (eth1)",
+    ]
+
+
+async def test_pki_autodiscovery_no_default_interface(
+    hass: HomeAssistant, mock_qolsys_controller: MagicMock
+):
+    """With no default interface address, nothing is preselected."""
+    with patch(
+        "custom_components.qolsys_panel.config_flow.get_local_ip", return_value=""
+    ):
+        result = await _start_menu_step(hass, "pki_autodiscovery")
+
+    assert result["type"] is FlowResultType.FORM
+    assert _plugin_ip_select(result)["default"] is vol.UNDEFINED
+
+
+async def test_pki_autodiscovery_selected_plugin_ip(
+    hass: HomeAssistant,
+    mock_qolsys_controller: MagicMock,
+    mock_setup_entry: AsyncMock,
+):
+    """Pairing binds to the chosen address and shows it while waiting."""
+    result = await _start_menu_step(hass, "pki_autodiscovery")
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PLUGIN_IP: OTHER_PLUGIN_IP}
+    )
+    assert result["type"] is FlowResultType.SHOW_PROGRESS
+    placeholders = result["description_placeholders"]
+    assert placeholders is not None
+    assert placeholders["plugin_ip"] == OTHER_PLUGIN_IP
+
+    result = await _drive_pairing(hass, result)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert mock_qolsys_controller.settings.plugin_ip == OTHER_PLUGIN_IP
+    # Only the pairing server needs it, so it isn't stored in the entry.
+    assert CONF_PLUGIN_IP not in result["data"]
+
+
+async def test_pki_autodiscovery_invalid_plugin_ip(
+    hass: HomeAssistant,
+    mock_qolsys_controller: MagicMock,
+    mock_setup_entry: AsyncMock,
+):
+    """A custom value that isn't an IPv4 address re-shows the form, then recovers."""
+    result = await _start_menu_step(hass, "pki_autodiscovery")
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PLUGIN_IP: "not-an-ip"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "pki_autodiscovery"
+    assert result["errors"] == {"base": "invalid_plugin_ip"}
+    assert result["description_placeholders"] == {"plugin_ip": "not-an-ip"}
+    mock_qolsys_controller.run_forever.assert_not_awaited()
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PLUGIN_IP: "10.0.30.2"}
+    )
+    result = await _drive_pairing(hass, result)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert mock_qolsys_controller.settings.plugin_ip == "10.0.30.2"
+
+
 async def test_pki_autodiscovery_empty_mac_aborts(
     hass: HomeAssistant,
     mock_qolsys_controller: MagicMock,
@@ -549,6 +639,9 @@ async def test_existing_pki_flow(
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "existing_pki"
     assert result["errors"] is None
+    data_schema = result["data_schema"]
+    assert data_schema is not None
+    assert CONF_PLUGIN_IP not in data_schema.schema
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], EXISTING_PKI_USER_INPUT
@@ -557,6 +650,7 @@ async def test_existing_pki_flow(
     assert result["title"] == f"Qolsys Panel ({PANEL_MAC})"
     assert result["data"] == EXPECTED_ENTRY_DATA
     assert result["result"].unique_id == PANEL_MAC
+    assert mock_qolsys_controller.settings.plugin_ip == PLUGIN_IP
     mock_qolsys_controller.run_forever.assert_awaited_once_with(
         reconnect=False, run_once=True, start_pairing=False
     )
@@ -715,6 +809,9 @@ async def test_reconfigure_flow(
     result = await mock_config_entry.start_reconfigure_flow(hass)
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "reconfigure"
+    data_schema = result["data_schema"]
+    assert data_schema is not None
+    assert CONF_PLUGIN_IP not in data_schema.schema
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
