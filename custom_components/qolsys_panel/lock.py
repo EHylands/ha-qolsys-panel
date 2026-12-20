@@ -93,10 +93,10 @@ class AutomationDeviceLock(QolsysAutomationDeviceEntity, LockEntity):
         return self._service.is_open
 
     async def async_lock(self, **kwargs: Any) -> None:
-        await self._service.lock()
+        await self._async_command(self._service.lock())
 
     async def async_unlock(self, **kwargs: Any) -> None:
-        await self._service.unlock()
+        await self._async_command(self._service.unlock())
 
     async def async_open(self, **kwargs: Any) -> None:
-        await self._service.open()
+        await self._async_command(self._service.open())

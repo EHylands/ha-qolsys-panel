@@ -88,15 +88,15 @@ class AutomationDevice_Cover(QolsysAutomationDeviceEntity, CoverEntity):
             self._attr_supported_features |= CoverEntityFeature.SET_POSITION
 
     async def async_open_cover(self, **kwargs: Any) -> None:
-        await self._cover.open()
+        await self._async_command(self._cover.open())
 
     async def async_close_cover(self, **kwargs: Any) -> None:
-        await self._cover.close()
+        await self._async_command(self._cover.close())
 
     async def async_set_cover_position(self, **kwargs: Any) -> None:
         position = kwargs.get(ATTR_POSITION)
         if position is not None:
-            await self._cover.set_current_position(position)
+            await self._async_command(self._cover.set_current_position(position))
 
     @property
     def is_closed(self) -> bool | None:

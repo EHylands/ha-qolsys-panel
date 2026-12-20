@@ -84,13 +84,13 @@ class AutomationDevice_Light(QolsysAutomationDeviceEntity, LightEntity):
     async def async_turn_on(self, **kwargs: Any) -> None:
         if ATTR_BRIGHTNESS in kwargs:
             brightness = to_qolsys_level(kwargs[ATTR_BRIGHTNESS])
-            await self._service.set_level(brightness)
+            await self._async_command(self._service.set_level(brightness))
             return
 
-        await self._service.turn_on()
+        await self._async_command(self._service.turn_on())
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self._service.turn_off()
+        await self._async_command(self._service.turn_off())
 
     @property
     def is_on(self) -> bool:

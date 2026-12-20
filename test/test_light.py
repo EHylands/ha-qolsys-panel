@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 from conftest import PANEL_MAC
 import pytest
+from qolsys_controller.errors import QolsysMqttError
 
 from custom_components.qolsys_panel.light import (
     AutomationDevice_Light,
@@ -13,7 +14,7 @@ from custom_components.qolsys_panel.light import (
 )
 from homeassistant.components.light import ATTR_BRIGHTNESS, ColorMode
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryError
+from homeassistant.exceptions import ConfigEntryError, HomeAssistantError
 
 UID = PANEL_MAC
 
@@ -119,3 +120,14 @@ async def test_turn_off(controller: MagicMock) -> None:
     light._service.turn_off = AsyncMock()
     await light.async_turn_off()
     light._service.turn_off.assert_awaited_once()
+
+
+async def test_turn_on_command_error(controller: MagicMock) -> None:
+    """A failed panel command surfaces as a translated HomeAssistantError."""
+    light = AutomationDevice_Light(controller, "5", 0, UID)
+    light._service.turn_on = AsyncMock(side_effect=QolsysMqttError())
+
+    with pytest.raises(HomeAssistantError) as exc_info:
+        await light.async_turn_on()
+
+    assert exc_info.value.translation_key == "automation_command_failed"

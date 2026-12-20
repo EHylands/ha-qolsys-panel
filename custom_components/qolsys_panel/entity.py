@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable
 import dataclasses
 import logging
 from typing import Any, cast
@@ -11,9 +12,11 @@ from qolsys_controller.automation.device import QolsysAutomationDevice
 from qolsys_controller.automation.protocol_status import StatusProtocol
 from qolsys_controller.camera_ip import QolsysIpCamera
 from qolsys_controller.enum_qolsys import ControllerState, QolsysNotification
+from qolsys_controller.errors import QolsysError, QolsysOperationTimeoutError
 from qolsys_controller.partition import QolsysPartition
 from qolsys_controller.zone import QolsysZone
 
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
@@ -227,6 +230,30 @@ class QolsysAutomationDeviceEntity(QolsysPanelEntity):
                 return False
 
         return self.QolsysPanel.controller_state == ControllerState.CONNECTED
+
+    async def _async_command(self, command: Awaitable[Any]) -> None:
+        """Await an automation device command, translating library failures.
+
+        Panel timeouts, MQTT disconnects and rejected commands surface from
+        qolsys-controller as QolsysError subclasses; re-raise them as
+        HomeAssistantError so the caller gets a readable message instead of an
+        unexpected-error traceback.
+        """
+        try:
+            await command
+        except QolsysOperationTimeoutError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="operation_timeout"
+            ) from err
+        except QolsysError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="automation_command_failed",
+                translation_placeholders={
+                    "device": self._autdev.device_name,
+                    "error": str(err),
+                },
+            ) from err
 
     async def async_added_to_hass(self) -> None:
         """Observe changes."""
