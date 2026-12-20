@@ -5,7 +5,7 @@ from collections.abc import Iterable
 import logging
 from pathlib import Path
 from ssl import SSLError
-from typing import cast
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from conftest import (
@@ -139,7 +139,7 @@ async def _run_pairing_flow(hass: HomeAssistant):
     return await _drive_pairing(hass, result)
 
 
-def _plugin_ip_select(result) -> dict:
+def _plugin_ip_select(result) -> dict[str, Any]:
     """Return the plugin IP select selector config from a form result."""
     schema = result["data_schema"].schema
     key = next(k for k in schema if k == CONF_PLUGIN_IP)
@@ -360,6 +360,7 @@ async def test_dhcp_discovery_prefills_existing_pki_host(
     assert data_schema is not None
     host_key = next(k for k in data_schema.schema if k == CONF_HOST)
     assert host_key.default() == DISCOVERY_IP
+    assert _plugin_ip_select(result)["default"] == PLUGIN_IP
 
 
 async def test_existing_pki_ignores_non_mac_directories(
@@ -445,7 +446,9 @@ async def test_pki_autodiscovery_selected_plugin_ip(
         result["flow_id"], {CONF_PLUGIN_IP: OTHER_PLUGIN_IP}
     )
     assert result["type"] is FlowResultType.SHOW_PROGRESS
-    assert result["description_placeholders"]["plugin_ip"] == OTHER_PLUGIN_IP
+    placeholders = result["description_placeholders"]
+    assert placeholders is not None
+    assert placeholders["plugin_ip"] == OTHER_PLUGIN_IP
 
     result = await _drive_pairing(hass, result)
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -966,6 +969,7 @@ async def test_reauth_existing_pki_flow(
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"
     assert mock_config_entry.data[CONF_HOST] == "192.168.1.77"
+    assert mock_config_entry.data[CONF_PLUGIN_IP] == PLUGIN_IP
 
 
 async def test_reauth_pki_autodiscovery_flow(
@@ -992,12 +996,15 @@ async def test_reauth_pki_autodiscovery_flow(
     )
 
 
+@pytest.mark.parametrize("next_step_id", ["pki_autodiscovery", "existing_pki"])
 async def test_reauth_prefills_plugin_ip(
     hass: HomeAssistant,
     mock_qolsys_controller: MagicMock,
     mock_config_entry: MockConfigEntry,
+    pki_dir: Path,
+    next_step_id: str,
 ):
-    """Re-pairing offers the entry's stored plugin IP as the default."""
+    """Both re-auth paths offer the entry's stored plugin IP as the default."""
     mock_config_entry.add_to_hass(hass)
     hass.config_entries.async_update_entry(
         mock_config_entry,
@@ -1006,8 +1013,9 @@ async def test_reauth_prefills_plugin_ip(
 
     result = await mock_config_entry.start_reauth_flow(hass)
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"next_step_id": "pki_autodiscovery"}
+        result["flow_id"], {"next_step_id": next_step_id}
     )
+    assert result["step_id"] == next_step_id
     assert _plugin_ip_select(result)["default"] == OTHER_PLUGIN_IP
 
 
