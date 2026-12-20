@@ -273,6 +273,36 @@
       },
       "camera_press": {
         "name": "Key Press"
+      },
+      "notification_intrusion": {
+        "name": "Intrusion"
+      },
+      "notification_intrusion_endpoint": {
+        "name": "Intrusion Endpoint {endpoint}"
+      },
+      "notification_door": {
+        "name": "Door"
+      },
+      "notification_door_endpoint": {
+        "name": "Door Endpoint {endpoint}"
+      },
+      "notification_motion": {
+        "name": "Motion"
+      },
+      "notification_motion_endpoint": {
+        "name": "Motion Endpoint {endpoint}"
+      },
+      "notification_glass_breakage": {
+        "name": "Glass Breakage"
+      },
+      "notification_glass_breakage_endpoint": {
+        "name": "Glass Breakage Endpoint {endpoint}"
+      },
+      "notification_tamper": {
+        "name": "Tamper"
+      },
+      "notification_tamper_endpoint": {
+        "name": "Tamper Endpoint {endpoint}"
       }
     },
     "event": {
