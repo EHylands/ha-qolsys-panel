@@ -31,14 +31,24 @@
       },
       "pki_autodiscovery": {
         "title": "Panneau Qolsys - Découverte automatique",
-        "description": "Mode de découverte automatique :\n1. Assurez-vous que Home Assistant et le panneau sont sur le même sous-réseau\n2. Ouvrez la page de jumelage IQ Remote sur le panneau Qolsys\n\nCliquez sur « Soumettre » pour démarrer le jumelage."
+        "description": "Mode de découverte automatique :\n1. Assurez-vous que Home Assistant et le panneau sont sur le même sous-réseau\n2. Ouvrez la page de jumelage IQ Remote sur le panneau Qolsys\n\nCliquez sur « Soumettre » pour démarrer le jumelage.",
+        "data": {
+          "plugin_ip": "Adresse IP de Home Assistant"
+        },
+        "data_description": {
+          "plugin_ip": "Adresse à laquelle le panneau se connecte pendant le jumelage. Par défaut, celle de l'interface réseau par défaut; choisissez-en une autre si le panneau est sur un autre réseau."
+        }
       },
       "existing_pki": {
         "title": "Panneau Qolsys - PKI existant",
         "description": "Connectez-vous à votre panneau Qolsys à l'aide d'un certificat client existant.",
         "data": {
           "random_mac": "Identifiant unique PKI (random_mac)",
-          "host": "Adresse IP du panneau Qolsys"
+          "host": "Adresse IP du panneau Qolsys",
+          "plugin_ip": "Adresse IP de Home Assistant"
+        },
+        "data_description": {
+          "plugin_ip": "Adresse que Home Assistant transmet au panneau. Par défaut, celle de l'interface réseau par défaut; choisissez-en une autre si le panneau est sur un autre réseau."
         }
       },
       "reconfigure": {
@@ -46,7 +56,11 @@
         "description": "Mettez à jour les paramètres de connexion de votre panneau Qolsys.",
         "data": {
           "random_mac": "Identifiant unique PKI (random_mac)",
-          "host": "Adresse IP du panneau Qolsys"
+          "host": "Adresse IP du panneau Qolsys",
+          "plugin_ip": "Adresse IP de Home Assistant"
+        },
+        "data_description": {
+          "plugin_ip": "Adresse que Home Assistant transmet au panneau. Par défaut, celle de l'interface réseau par défaut; choisissez-en une autre si le panneau est sur un autre réseau."
         }
       }
     },

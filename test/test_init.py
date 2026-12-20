@@ -22,6 +22,7 @@ from custom_components.qolsys_panel import (
     async_remove_config_entry_device,
 )
 from custom_components.qolsys_panel.const import (
+    CONF_PLUGIN_IP,
     DOMAIN,
     OPTION_ARM_CODE,
     OPTION_DISARM_CODE,
@@ -138,6 +139,29 @@ async def test_setup_applies_advanced_mqtt_options(
     assert mock_controller.settings.mqtt_qos == 2
     assert mock_controller.settings.mqtt_timeout == 60
     assert mock_controller.settings.mqtt_command_timeout == 45
+
+
+@pytest.mark.parametrize(
+    ("stored", "expected"),
+    [(None, "192.168.1.2"), ("10.0.20.2", "10.0.20.2")],
+)
+async def test_setup_plugin_ip(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_controller: MagicMock,
+    stored: str | None,
+    expected: str,
+):
+    """A stored plugin IP is used; legacy entries without one auto-detect it."""
+    mock_config_entry.add_to_hass(hass)
+    if stored is not None:
+        hass.config_entries.async_update_entry(
+            mock_config_entry, data={**mock_config_entry.data, CONF_PLUGIN_IP: stored}
+        )
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert mock_controller.settings.plugin_ip == expected
 
 
 async def test_log_when_unavailable(
