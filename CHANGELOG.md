@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v1.17.0-beta.3 (2026-12-20)
+
+### 🐛 Bug Fixes
+
+- Bump qolsys-controller to 1.15.0-beta.2
+  ([`c5f8b4e`](https://github.com/EHylands/ha-qolsys-panel/commit/c5f8b4edbd2908eabb77d42ffd6bc993ec2cc91a))
+
+
 ## v1.16.0 (2026-12-17)
 
 ### 🐛 Bug Fixes
