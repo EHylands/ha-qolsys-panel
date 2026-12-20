@@ -2,6 +2,32 @@
 
 <!-- version list -->
 
+## v1.17.0 (2026-12-20)
+
+### 🐛 Bug Fixes
+
+- Bump qolsys-controller to 1.15.0
+  ([`1a7eca1`](https://github.com/EHylands/ha-qolsys-panel/commit/1a7eca18584e1a09a7c1673fa2dbb9e593b63515))
+
+- Surface automation device command errors in Home Assistant
+  ([#205](https://github.com/EHylands/ha-qolsys-panel/pull/205),
+  [`368ce67`](https://github.com/EHylands/ha-qolsys-panel/commit/368ce67eb2ef968454618d07ed603a50b37360ea))
+
+### ✨ Features
+
+- Add entity icons for partition switches, peek-in image and sensors
+  ([#206](https://github.com/EHylands/ha-qolsys-panel/pull/206),
+  [`bc762ee`](https://github.com/EHylands/ha-qolsys-panel/commit/bc762eedaf486285c1025b5d14ff2d26d856ebc5))
+
+- Let users choose the local IP used for pairing and connecting
+  ([#207](https://github.com/EHylands/ha-qolsys-panel/pull/207),
+  [`050a68e`](https://github.com/EHylands/ha-qolsys-panel/commit/050a68e07b9f78a02f9a18fd81374565d4397a75))
+
+- Z-Wave notification service binary sensor
+  ([#204](https://github.com/EHylands/ha-qolsys-panel/pull/204),
+  [`8bd454a`](https://github.com/EHylands/ha-qolsys-panel/commit/8bd454afd4c4db20a61e6798393fabf280454f20))
+
+
 ## v1.16.0 (2026-12-17)
 
 ### 🐛 Bug Fixes
