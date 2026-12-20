@@ -59,7 +59,6 @@ EXPECTED_ENTRY_DATA = {
     CONF_MODEL: PANEL_MODEL,
     CONF_IMEI: PANEL_IMEI,
     CONF_RANDOM_MAC: RANDOM_MAC,
-    CONF_PLUGIN_IP: PLUGIN_IP,
 }
 
 EXISTING_PKI_USER_INPUT = {
@@ -360,7 +359,6 @@ async def test_dhcp_discovery_prefills_existing_pki_host(
     assert data_schema is not None
     host_key = next(k for k in data_schema.schema if k == CONF_HOST)
     assert host_key.default() == DISCOVERY_IP
-    assert _plugin_ip_select(result)["default"] == PLUGIN_IP
 
 
 async def test_existing_pki_ignores_non_mac_directories(
@@ -396,7 +394,6 @@ async def test_pki_autodiscovery_flow(
         CONF_MODEL: PANEL_MODEL,
         CONF_IMEI: PANEL_IMEI,
         CONF_RANDOM_MAC: "",
-        CONF_PLUGIN_IP: PLUGIN_IP,
     }
     assert result["result"].unique_id == PANEL_MAC
     mock_qolsys_controller.run_forever.assert_awaited_once_with(
@@ -419,7 +416,10 @@ async def test_pki_autodiscovery_offers_local_ips(
         PLUGIN_IP,
         OTHER_PLUGIN_IP,
     ]
-    assert select["options"][1]["label"] == f"{OTHER_PLUGIN_IP} (eth1)"
+    assert [option["label"] for option in select["options"]] == [
+        f"{PLUGIN_IP} (eth0) (Default)",
+        f"{OTHER_PLUGIN_IP} (eth1)",
+    ]
 
 
 async def test_pki_autodiscovery_no_default_interface(
@@ -440,7 +440,7 @@ async def test_pki_autodiscovery_selected_plugin_ip(
     mock_qolsys_controller: MagicMock,
     mock_setup_entry: AsyncMock,
 ):
-    """Pairing uses the chosen address, shows it while waiting, and stores it."""
+    """Pairing binds to the chosen address and shows it while waiting."""
     result = await _start_menu_step(hass, "pki_autodiscovery")
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_PLUGIN_IP: OTHER_PLUGIN_IP}
@@ -452,8 +452,9 @@ async def test_pki_autodiscovery_selected_plugin_ip(
 
     result = await _drive_pairing(hass, result)
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"][CONF_PLUGIN_IP] == OTHER_PLUGIN_IP
     assert mock_qolsys_controller.settings.plugin_ip == OTHER_PLUGIN_IP
+    # Only the pairing server needs it, so it isn't stored in the entry.
+    assert CONF_PLUGIN_IP not in result["data"]
 
 
 async def test_pki_autodiscovery_invalid_plugin_ip(
@@ -477,7 +478,7 @@ async def test_pki_autodiscovery_invalid_plugin_ip(
     )
     result = await _drive_pairing(hass, result)
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"][CONF_PLUGIN_IP] == "10.0.30.2"
+    assert mock_qolsys_controller.settings.plugin_ip == "10.0.30.2"
 
 
 async def test_pki_autodiscovery_empty_mac_aborts(
@@ -638,6 +639,9 @@ async def test_existing_pki_flow(
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "existing_pki"
     assert result["errors"] is None
+    data_schema = result["data_schema"]
+    assert data_schema is not None
+    assert CONF_PLUGIN_IP not in data_schema.schema
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], EXISTING_PKI_USER_INPUT
@@ -646,36 +650,11 @@ async def test_existing_pki_flow(
     assert result["title"] == f"Qolsys Panel ({PANEL_MAC})"
     assert result["data"] == EXPECTED_ENTRY_DATA
     assert result["result"].unique_id == PANEL_MAC
+    assert mock_qolsys_controller.settings.plugin_ip == PLUGIN_IP
     mock_qolsys_controller.run_forever.assert_awaited_once_with(
         reconnect=False, run_once=True, start_pairing=False
     )
     assert len(mock_setup_entry.mock_calls) == 1
-
-
-async def test_existing_pki_custom_plugin_ip(
-    hass: HomeAssistant,
-    mock_qolsys_controller: MagicMock,
-    mock_setup_entry: AsyncMock,
-    pki_dir: Path,
-):
-    """An invalid custom plugin IP is rejected; a valid one is used and stored."""
-    result = await _start_menu_step(hass, "existing_pki")
-    assert _plugin_ip_select(result)["default"] == PLUGIN_IP
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**EXISTING_PKI_USER_INPUT, CONF_PLUGIN_IP: "10.0.20"}
-    )
-    assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {"base": "invalid_plugin_ip"}
-    assert result["description_placeholders"] == {"plugin_ip": "10.0.20"}
-    mock_qolsys_controller.run_forever.assert_not_awaited()
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**EXISTING_PKI_USER_INPUT, CONF_PLUGIN_IP: OTHER_PLUGIN_IP}
-    )
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"][CONF_PLUGIN_IP] == OTHER_PLUGIN_IP
-    assert mock_qolsys_controller.settings.plugin_ip == OTHER_PLUGIN_IP
 
 
 async def test_existing_pki_no_pki_found(
@@ -830,6 +809,9 @@ async def test_reconfigure_flow(
     result = await mock_config_entry.start_reconfigure_flow(hass)
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "reconfigure"
+    data_schema = result["data_schema"]
+    assert data_schema is not None
+    assert CONF_PLUGIN_IP not in data_schema.schema
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
@@ -838,46 +820,6 @@ async def test_reconfigure_flow(
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
     assert mock_config_entry.data[CONF_HOST] == "192.168.1.60"
-
-
-async def test_reconfigure_plugin_ip(
-    hass: HomeAssistant,
-    mock_qolsys_controller: MagicMock,
-    mock_setup_entry: AsyncMock,
-    mock_config_entry: MockConfigEntry,
-    pki_dir: Path,
-):
-    """Reconfigure defaults to the stored plugin IP and can switch to another."""
-    mock_config_entry.add_to_hass(hass)
-    hass.config_entries.async_update_entry(
-        mock_config_entry,
-        data={**mock_config_entry.data, CONF_PLUGIN_IP: OTHER_PLUGIN_IP},
-    )
-
-    result = await mock_config_entry.start_reconfigure_flow(hass)
-    assert _plugin_ip_select(result)["default"] == OTHER_PLUGIN_IP
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**EXISTING_PKI_USER_INPUT, CONF_PLUGIN_IP: PLUGIN_IP}
-    )
-    assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "reconfigure_successful"
-    assert mock_config_entry.data[CONF_PLUGIN_IP] == PLUGIN_IP
-    assert mock_qolsys_controller.settings.plugin_ip == PLUGIN_IP
-
-
-async def test_reconfigure_legacy_entry_preselects_default_interface(
-    hass: HomeAssistant,
-    mock_qolsys_controller: MagicMock,
-    mock_config_entry: MockConfigEntry,
-    pki_dir: Path,
-):
-    """An entry without a stored plugin IP preselects the default interface's."""
-    mock_config_entry.add_to_hass(hass)
-    assert CONF_PLUGIN_IP not in mock_config_entry.data
-
-    result = await mock_config_entry.start_reconfigure_flow(hass)
-    assert _plugin_ip_select(result)["default"] == PLUGIN_IP
 
 
 async def test_reconfigure_no_pki_found(
@@ -969,7 +911,6 @@ async def test_reauth_existing_pki_flow(
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"
     assert mock_config_entry.data[CONF_HOST] == "192.168.1.77"
-    assert mock_config_entry.data[CONF_PLUGIN_IP] == PLUGIN_IP
 
 
 async def test_reauth_pki_autodiscovery_flow(
@@ -994,29 +935,6 @@ async def test_reauth_pki_autodiscovery_flow(
     mock_qolsys_controller.run_forever.assert_awaited_once_with(
         reconnect=False, run_once=True, start_pairing=True
     )
-
-
-@pytest.mark.parametrize("next_step_id", ["pki_autodiscovery", "existing_pki"])
-async def test_reauth_prefills_plugin_ip(
-    hass: HomeAssistant,
-    mock_qolsys_controller: MagicMock,
-    mock_config_entry: MockConfigEntry,
-    pki_dir: Path,
-    next_step_id: str,
-):
-    """Both re-auth paths offer the entry's stored plugin IP as the default."""
-    mock_config_entry.add_to_hass(hass)
-    hass.config_entries.async_update_entry(
-        mock_config_entry,
-        data={**mock_config_entry.data, CONF_PLUGIN_IP: OTHER_PLUGIN_IP},
-    )
-
-    result = await mock_config_entry.start_reauth_flow(hass)
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"next_step_id": next_step_id}
-    )
-    assert result["step_id"] == next_step_id
-    assert _plugin_ip_select(result)["default"] == OTHER_PLUGIN_IP
 
 
 async def test_reauth_unique_id_mismatch(

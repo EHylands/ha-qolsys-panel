@@ -19,7 +19,6 @@ from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC
 from homeassistant.helpers.typing import ConfigType
 
 from .const import (
-    CONF_PLUGIN_IP,
     CONF_RANDOM_MAC,
     DEFAULT_ARM_CODE_REQUIRED,
     DEFAULT_DISARM_CODE_REQUIRED,
@@ -110,10 +109,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: QolsysPanelConfigEntry) 
     """Set up Qolsys Panel from a config entry."""
     QolsysPanel = qolsys_controller()
     QolsysPanel.settings.config_directory = hass.config.config_dir + "/qolsys_panel/"
-    # Entries created before the plugin IP was stored keep auto-detecting it.
-    QolsysPanel.settings.plugin_ip = entry.data.get(
-        CONF_PLUGIN_IP
-    ) or await get_local_ip(hass=hass)
+    QolsysPanel.settings.plugin_ip = await get_local_ip(hass=hass)
     QolsysPanel.settings.panel_ip = entry.data[CONF_HOST]
     QolsysPanel.settings.panel_mac = entry.data[CONF_MAC]
     QolsysPanel.settings.random_mac = entry.data[CONF_RANDOM_MAC]

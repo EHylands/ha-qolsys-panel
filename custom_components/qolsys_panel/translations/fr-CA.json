@@ -36,7 +36,7 @@
           "plugin_ip": "Adresse IP de Home Assistant"
         },
         "data_description": {
-          "plugin_ip": "Adresse à laquelle le panneau se connecte pendant le jumelage. Par défaut, celle de l'interface réseau par défaut; choisissez-en une autre si le panneau est sur un autre réseau."
+          "plugin_ip": "Adresse à laquelle le panneau se connecte pendant le jumelage. Liste les adaptateurs activés dans Paramètres → Système → Réseau, celui par défaut étant sélectionné; choisissez celui du réseau du panneau."
         }
       },
       "existing_pki": {
@@ -44,11 +44,7 @@
         "description": "Connectez-vous à votre panneau Qolsys à l'aide d'un certificat client existant.",
         "data": {
           "random_mac": "Identifiant unique PKI (random_mac)",
-          "host": "Adresse IP du panneau Qolsys",
-          "plugin_ip": "Adresse IP de Home Assistant"
-        },
-        "data_description": {
-          "plugin_ip": "Adresse que Home Assistant transmet au panneau. Par défaut, celle de l'interface réseau par défaut; choisissez-en une autre si le panneau est sur un autre réseau."
+          "host": "Adresse IP du panneau Qolsys"
         }
       },
       "reconfigure": {
@@ -56,11 +52,7 @@
         "description": "Mettez à jour les paramètres de connexion de votre panneau Qolsys.",
         "data": {
           "random_mac": "Identifiant unique PKI (random_mac)",
-          "host": "Adresse IP du panneau Qolsys",
-          "plugin_ip": "Adresse IP de Home Assistant"
-        },
-        "data_description": {
-          "plugin_ip": "Adresse que Home Assistant transmet au panneau. Par défaut, celle de l'interface réseau par défaut; choisissez-en une autre si le panneau est sur un autre réseau."
+          "host": "Adresse IP du panneau Qolsys"
         }
       }
     },

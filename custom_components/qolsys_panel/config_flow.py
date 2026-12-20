@@ -165,22 +165,22 @@ class QolsysPanelConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return pki_list
 
-    async def _async_plugin_ip_field(
-        self, plugin_ip: str | None
-    ) -> dict[vol.Marker, Any]:
-        """Return the form field for the IP address the panel connects to.
+    async def _async_plugin_ip_field(self) -> dict[vol.Marker, Any]:
+        """Return the form field for the IP address the pairing server binds to.
 
-        Lists every IPv4 address on the host, preselecting ``plugin_ip`` (the
-        stored choice) or else the default network interface's address. A custom
-        value is accepted for setups where the right address isn't listed.
+        Lists every IPv4 address on the host, marking and preselecting the
+        default network interface's address. A custom value is accepted for
+        setups where the right address isn't listed.
         """
-        default = plugin_ip or await get_local_ip(hass=self.hass)
-        options = [
-            {"value": ip, "label": f"{ip} ({interface})"}
-            for ip, interface in (await get_local_ips(self.hass)).items()
-        ]
+        default_ip = await get_local_ip(hass=self.hass)
+        options = []
+        for ip, interface in (await get_local_ips(self.hass)).items():
+            label = f"{ip} ({interface})"
+            if ip == default_ip:
+                label += " (Default)"
+            options.append({"value": ip, "label": label})
         return {
-            vol.Required(CONF_PLUGIN_IP, default=default or vol.UNDEFINED): selector(
+            vol.Required(CONF_PLUGIN_IP, default=default_ip or vol.UNDEFINED): selector(
                 {
                     "select": {
                         "options": options,
@@ -193,7 +193,7 @@ class QolsysPanelConfigFlow(ConfigFlow, domain=DOMAIN):
         }
 
     def _set_plugin_ip(self, plugin_ip: str) -> dict[str, str]:
-        """Validate and record the plugin IP for the next connection attempt."""
+        """Validate and record the plugin IP the pairing server binds to."""
         self._error_placeholders = {}
         try:
             ipaddress.IPv4Address(plugin_ip)
@@ -202,7 +202,6 @@ class QolsysPanelConfigFlow(ConfigFlow, domain=DOMAIN):
             self._error_placeholders = {"plugin_ip": plugin_ip}
             return {"base": "invalid_plugin_ip"}
 
-        self._data[CONF_PLUGIN_IP] = plugin_ip
         self._plugin_ip = plugin_ip
         return {}
 
@@ -294,11 +293,7 @@ class QolsysPanelConfigFlow(ConfigFlow, domain=DOMAIN):
             if user_input is None or errors:
                 return self.async_show_form(
                     step_id="pki_autodiscovery",
-                    data_schema=vol.Schema(
-                        await self._async_plugin_ip_field(
-                            self._data.get(CONF_PLUGIN_IP)
-                        )
-                    ),
+                    data_schema=vol.Schema(await self._async_plugin_ip_field()),
                     errors=errors or None,
                     description_placeholders=self._error_placeholders,
                 )
@@ -383,7 +378,6 @@ class QolsysPanelConfigFlow(ConfigFlow, domain=DOMAIN):
                     }
                 }
             ),
-            **await self._async_plugin_ip_field(self._data.get(CONF_PLUGIN_IP)),
         }
 
         # No PKI available: nothing the user enters here can be submitted, so
@@ -400,9 +394,7 @@ class QolsysPanelConfigFlow(ConfigFlow, domain=DOMAIN):
             )
 
         # User has submitted new data, attempt to pair with new settings
-        result = self._set_plugin_ip(
-            user_input[CONF_PLUGIN_IP]
-        ) or await self._try_connect(
+        result = await self._try_connect(
             step="existing_pki",
             host=user_input[CONF_HOST],
             random_mac=user_input[CONF_RANDOM_MAC],
@@ -446,7 +438,6 @@ class QolsysPanelConfigFlow(ConfigFlow, domain=DOMAIN):
                     }
                 }
             ),
-            **await self._async_plugin_ip_field(entry.data.get(CONF_PLUGIN_IP)),
         }
 
         # No PKI available: nothing the user enters here can be submitted
@@ -463,9 +454,7 @@ class QolsysPanelConfigFlow(ConfigFlow, domain=DOMAIN):
             )
 
         # User has submitted new data, attempt to reconfigure with new settings
-        result = self._set_plugin_ip(
-            user_input[CONF_PLUGIN_IP]
-        ) or await self._try_connect(
+        result = await self._try_connect(
             step="reconfigure",
             host=user_input[CONF_HOST],
             random_mac=user_input[CONF_RANDOM_MAC],
@@ -492,9 +481,6 @@ class QolsysPanelConfigFlow(ConfigFlow, domain=DOMAIN):
         host = entry_data.get(CONF_HOST)
         if host:
             self._data[CONF_HOST] = host
-        # Both re-auth paths offer the entry's plugin IP as the default.
-        if plugin_ip := entry_data.get(CONF_PLUGIN_IP):
-            self._data[CONF_PLUGIN_IP] = plugin_ip
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(
@@ -597,7 +583,11 @@ class QolsysPanelConfigFlow(ConfigFlow, domain=DOMAIN):
             self._config_directory.resolve()
         )
         self._QolsysPanel.settings.panel_ip = host
-        self._QolsysPanel.settings.plugin_ip = self._plugin_ip
+        # The plugin IP is only chosen when pairing (the pairing server binds to
+        # it); otherwise use the default interface's address.
+        self._QolsysPanel.settings.plugin_ip = self._plugin_ip or await get_local_ip(
+            hass=self.hass
+        )
         self._QolsysPanel.settings.random_mac = random_mac
         self._QolsysPanel.settings.auto_discover_pki = False
         self._QolsysPanel.settings.pairing_resume = resume_pairing

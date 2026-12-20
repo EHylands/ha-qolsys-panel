@@ -5,8 +5,7 @@ CONFIG_DIR = "qolsys_panel"
 
 CONF_RANDOM_MAC = "random_mac"
 CONF_IMEI = "imei"
-# IP address Home Assistant pairs from and reports to the panel. Entries created
-# before this was stored auto-detect it from the default network interface.
+# Pairing form field: the IP address the pairing server binds to and advertises.
 CONF_PLUGIN_IP = "plugin_ip"
 
 OPTION_MOTION_SENSOR_DELAY_ENABLED = "option_motion_sensor_delay_enabled"
