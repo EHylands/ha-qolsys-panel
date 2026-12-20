@@ -51,6 +51,7 @@ class QolsysPicture_PeekIn(QolsysPanelEntity, ImageEntity):
         self._attr_unique_id = f"{unique_id}_picture_peek_in"
         self._picture: QolsysPicture = QolsysPanel.state.picture_peek_in
         self._attr_name = "Peek In Picture"
+        self._attr_translation_key = "peek_in_picture"
 
     @property
     def content_type(self) -> str:
