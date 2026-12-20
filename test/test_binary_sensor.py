@@ -1,23 +1,29 @@
 """Tests for the Qolsys Panel binary sensors."""
 
 from datetime import UTC, datetime
+import json
+from pathlib import Path
 from typing import NamedTuple, cast
 from unittest.mock import MagicMock, patch
 
 from conftest import PANEL_MAC, set_zone_status
 import pytest
+from qolsys_controller.automation.service_notification import NotificationService
 from qolsys_controller.enum_qolsys import (
     ControllerState,
     PartitionAlarmType,
     PartitionQuickExitState,
     QolsysNotification,
+    QolsysNotificationType,
     ZoneSensorType,
     ZoneStatus,
 )
 from qolsys_controller.zone import QolsysZone
 
 from custom_components.qolsys_panel.binary_sensor import (
+    NOTIFICATION_SENSORS,
     PANEL_SENSOR,
+    AutomationDevice_Notification,
     AutomationDevice_Status,
     PanelSensor,
     PartitionAlarmSensor,
@@ -28,6 +34,7 @@ from custom_components.qolsys_panel.binary_sensor import (
     QolsysDoorbellSensor,
     QolsysIpCameraMotionSensor,
     QolsysIpCameraPressSensor,
+    QolsysNotificationBinarySensorEntityDescription,
     ZoneSensor_ACStatus,
     ZoneSensor_BatteryStatus,
     ZoneSensor_Tamper,
@@ -40,10 +47,12 @@ from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntityDescription,
 )
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
 
 UID = PANEL_MAC
+INTEGRATION_DIR = Path(__file__).parents[1] / "custom_components" / "qolsys_panel"
 CALL_LATER = "custom_components.qolsys_panel.binary_sensor.async_call_later"
 
 
@@ -662,3 +671,150 @@ class TestIpCameraSensors:
         cast(MagicMock, sensor._camera).unregister.assert_any_call(
             case.notification, callback
         )
+
+
+def _notification_service(
+    controller: MagicMock,
+    supported: list[QolsysNotificationType],
+    endpoint: int = 0,
+) -> NotificationService:
+    """Attach a real NotificationService to the fixture's automation device."""
+    device = controller.state.automation_devices[0]
+    service = NotificationService(device, endpoint)
+    for kind in supported:
+        service.add_supported(kind)
+    device.service_get.return_value = service
+    controller.state.automation_device.return_value = device
+    device.service_get_protocol.side_effect = lambda service_type: (
+        [service] if service_type is NotificationService else []
+    )
+    return service
+
+
+def _description(
+    kind: QolsysNotificationType,
+) -> QolsysNotificationBinarySensorEntityDescription:
+    return next(d for d in NOTIFICATION_SENSORS if d.notification_type is kind)
+
+
+async def test_async_setup_entry_creates_notification_sensors(
+    hass: HomeAssistant, controller: MagicMock
+) -> None:
+    """Only the notification sensors the device supports are created."""
+    _notification_service(
+        controller,
+        [
+            QolsysNotificationType.DOOR,
+            QolsysNotificationType.INTRUSION,
+            QolsysNotificationType.TAMPER,
+            QolsysNotificationType.GLASS_BREAKAGE,
+        ],
+    )
+    config_entry = MagicMock()
+    config_entry.runtime_data = controller
+    config_entry.unique_id = UID
+    add_entities = MagicMock()
+
+    await async_setup_entry(hass, config_entry, add_entities)
+
+    entities = add_entities.call_args.args[0]
+    notification = [e for e in entities if isinstance(e, AutomationDevice_Notification)]
+    assert sorted(e.entity_description.key for e in notification) == [
+        "door",
+        "glass_breakage",
+        "intrusion",
+        "tamper",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("kind", "key", "device_class"),
+    [
+        (QolsysNotificationType.INTRUSION, "intrusion", BinarySensorDeviceClass.SAFETY),
+        (QolsysNotificationType.DOOR, "door", BinarySensorDeviceClass.DOOR),
+        (QolsysNotificationType.MOTION, "motion", BinarySensorDeviceClass.MOTION),
+        (
+            QolsysNotificationType.GLASS_BREAKAGE,
+            "glass_breakage",
+            BinarySensorDeviceClass.SAFETY,
+        ),
+        (QolsysNotificationType.TAMPER, "tamper", BinarySensorDeviceClass.TAMPER),
+    ],
+)
+def test_notification_sensor_state(
+    controller: MagicMock,
+    kind: QolsysNotificationType,
+    key: str,
+    device_class: BinarySensorDeviceClass,
+) -> None:
+    """Each sensor is unknown until reported, then follows its notification state."""
+    service = _notification_service(controller, [kind])
+    sensor = AutomationDevice_Notification(controller, "5", 0, UID, _description(kind))
+    assert sensor.unique_id == f"{UID}_autdev_5_notification0_{key}"
+    assert sensor.translation_key == f"notification_{key}"
+    assert sensor.device_class == device_class
+    assert sensor.is_on is None
+
+    service.set_state(kind, True)
+    assert sensor.is_on is True
+    service.set_state(kind, False)
+    assert sensor.is_on is False
+
+
+def test_notification_sensor_ignores_other_states(controller: MagicMock) -> None:
+    """A sensor only reflects its own notification type."""
+    service = _notification_service(
+        controller, [QolsysNotificationType.INTRUSION, QolsysNotificationType.TAMPER]
+    )
+    sensor = AutomationDevice_Notification(
+        controller, "5", 0, UID, _description(QolsysNotificationType.TAMPER)
+    )
+
+    service.set_states(
+        {QolsysNotificationType.INTRUSION: True, QolsysNotificationType.TAMPER: False}
+    )
+    assert sensor.is_on is False
+
+
+def test_notification_tamper_sensor_is_diagnostic(controller: MagicMock) -> None:
+    """Tamper is a diagnostic sensor; the others are primary entities."""
+    _notification_service(controller, list(QolsysNotificationType))
+    for description in NOTIFICATION_SENSORS:
+        sensor = AutomationDevice_Notification(controller, "5", 0, UID, description)
+        expected = (
+            EntityCategory.DIAGNOSTIC
+            if description.notification_type is QolsysNotificationType.TAMPER
+            else None
+        )
+        assert sensor.entity_category == expected
+
+
+def test_notification_sensor_endpoint_name(controller: MagicMock) -> None:
+    """Sensors on a secondary endpoint carry the endpoint in name and unique id."""
+    _notification_service(controller, [QolsysNotificationType.MOTION], endpoint=2)
+    sensor = AutomationDevice_Notification(
+        controller, "5", 2, UID, _description(QolsysNotificationType.MOTION)
+    )
+    assert sensor.unique_id == f"{UID}_autdev_5_notification2_motion"
+    assert sensor.translation_key == "notification_motion_endpoint"
+    assert sensor.translation_placeholders == {"endpoint": "2"}
+
+
+def test_notification_sensors_cover_all_types() -> None:
+    """Every notification type the library reports has a binary sensor."""
+    assert {d.notification_type for d in NOTIFICATION_SENSORS} == set(
+        QolsysNotificationType
+    )
+
+
+@pytest.mark.parametrize(
+    "path", ["strings.json", "translations/en.json", "translations/fr-CA.json"]
+)
+def test_notification_sensor_translations(path: str) -> None:
+    """Every notification sensor has a name, and an endpoint variant, in each language."""
+    strings = json.loads((INTEGRATION_DIR / path).read_text(encoding="utf-8"))
+    names = strings["entity"]["binary_sensor"]
+    for description in NOTIFICATION_SENSORS:
+        assert description.translation_key in names
+        endpoint_name = names[f"{description.translation_key}_endpoint"]["name"]
+        assert "{endpoint}" in endpoint_name
