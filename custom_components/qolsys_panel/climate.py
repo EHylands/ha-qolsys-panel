@@ -201,23 +201,29 @@ class AutomationDevice_Climate(QolsysAutomationDeviceEntity, ClimateEntity):
         return self._service.max_temp
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
-        await self._service.set_hvac_mode(QolsysHvacMode(hvac_mode))
+        await self._async_command(
+            self._service.set_hvac_mode(QolsysHvacMode(hvac_mode))
+        )
 
     async def async_turn_off(self) -> None:
-        await self._service.turn_off()
+        await self._async_command(self._service.turn_off())
 
     async def async_set_fan_mode(self, fan_mode: str) -> None:
-        await self._service.set_fan_mode(QolsysFanMode(fan_mode))
+        await self._async_command(self._service.set_fan_mode(QolsysFanMode(fan_mode)))
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         if (hvac_mode := kwargs.get(ATTR_HVAC_MODE)) is not None:
             await self.async_set_hvac_mode(hvac_mode)
 
         if (value := kwargs.get(ATTR_TARGET_TEMP_HIGH)) is not None:
-            await self._service.set_temperature(value, QolsysHvacMode.COOL)
+            await self._async_command(
+                self._service.set_temperature(value, QolsysHvacMode.COOL)
+            )
 
         if (value := kwargs.get(ATTR_TARGET_TEMP_LOW)) is not None:
-            await self._service.set_temperature(value, QolsysHvacMode.HEAT)
+            await self._async_command(
+                self._service.set_temperature(value, QolsysHvacMode.HEAT)
+            )
 
         if (value := kwargs.get(ATTR_TEMPERATURE)) is not None:
             mode = (
@@ -226,4 +232,4 @@ class AutomationDevice_Climate(QolsysAutomationDeviceEntity, ClimateEntity):
                 else self._service.hvac_mode
             )
             if mode is not None:
-                await self._service.set_temperature(value, mode)
+                await self._async_command(self._service.set_temperature(value, mode))

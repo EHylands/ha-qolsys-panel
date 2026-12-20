@@ -94,10 +94,10 @@ class AutomationDevice_Outlet(QolsysAutomationDeviceEntity, SwitchEntity):
         return self._service.is_on
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self._service.turn_on()
+        await self._async_command(self._service.turn_on())
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self._service.turn_off()
+        await self._async_command(self._service.turn_off())
 
 
 class PartitionSwitch_ExitSounds(QolsysPartitionEntity, SwitchEntity, RestoreEntity):

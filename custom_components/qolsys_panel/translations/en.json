@@ -146,6 +146,9 @@
     "operation_timeout": {
       "message": "The Qolsys Panel did not respond in time."
     },
+    "automation_command_failed": {
+      "message": "Failed to send command to {device}: {error}"
+    },
     "arm_failed": {
       "message": "Failed to arm the partition."
     },
