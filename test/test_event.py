@@ -13,7 +13,7 @@ from qolsys_controller.automation.service_central_scene import (
     CentralSceneService,
 )
 from qolsys_controller.automation.service_lock import LockService
-from qolsys_controller.enum_qolsys import QolsysNotification
+from qolsys_controller.enum_qolsys import AutomationDeviceProtocol, QolsysNotification
 from qolsys_controller.observable import Event
 
 from custom_components.qolsys_panel.event import (
@@ -66,10 +66,16 @@ def controller() -> MagicMock:
     lock_service.endpoint = 0
     lock = MagicMock()
     lock.virtual_node_id = "6"
+    lock.protocol = AutomationDeviceProtocol.ZWAVE
     lock.service_get_protocol.side_effect = lambda protocol: (
         [lock_service] if protocol is LockService else []
     )
-    c.state.automation_devices = [device, lock]
+    # Zigbee locks get no activity entity: the panel sends no history for them.
+    zigbee_lock = MagicMock()
+    zigbee_lock.virtual_node_id = "7"
+    zigbee_lock.protocol = AutomationDeviceProtocol.ZIGBEE
+    zigbee_lock.service_get_protocol.side_effect = lock.service_get_protocol.side_effect
+    c.state.automation_devices = [device, lock, zigbee_lock]
 
     camera = MagicMock()
     camera.camera_id = "100"

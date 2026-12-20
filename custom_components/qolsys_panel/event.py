@@ -7,7 +7,7 @@ from typing import cast
 from qolsys_controller import qolsys_controller
 from qolsys_controller.automation.service_central_scene import CentralSceneService
 from qolsys_controller.automation.service_lock import LockService
-from qolsys_controller.enum_qolsys import QolsysNotification
+from qolsys_controller.enum_qolsys import AutomationDeviceProtocol, QolsysNotification
 from qolsys_controller.observable import Event
 
 from homeassistant.components.event import (
@@ -85,8 +85,11 @@ async def async_setup_entry(
                     )
                 )
 
-    # One activity event entity per lock (keypad codes, manual/remote operation).
+    # One activity event entity per Z-Wave lock (keypad codes, manual/remote
+    # operation). The panel only reports this history for Z-Wave devices.
     for device in QolsysPanel.state.automation_devices:
+        if device.protocol != AutomationDeviceProtocol.ZWAVE:
+            continue
         for lock_service in device.service_get_protocol(LockService):  # type: ignore[type-abstract]
             if lock_service.endpoint == 0:
                 entities.append(
