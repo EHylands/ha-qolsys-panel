@@ -6,7 +6,7 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.const import CONF_HOST, CONF_MAC
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_IMEI, CONF_RANDOM_MAC
+from .const import CONF_IMEI, CONF_PLUGIN_IP, CONF_RANDOM_MAC
 from .types import QolsysPanelConfigEntry
 
 TO_REDACT = [
@@ -14,6 +14,7 @@ TO_REDACT = [
     CONF_RANDOM_MAC,
     CONF_HOST,
     CONF_MAC,
+    CONF_PLUGIN_IP,
     "name",
     "sensorname",
 ]
