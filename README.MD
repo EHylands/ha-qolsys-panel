@@ -83,7 +83,7 @@ If pairing is not working, please verify the following:
 
 3. **Pairing service advertisement**: Verify that the pairing service is being advertised. While the integration is in pairing mode, use a discovery tool (for example, the **Discovery** app on iPhone) to confirm that the `.http NsdPairService` service is visible on the network.
 
-4. **Key-exchange server interface**: Review the Home Assistant logs when starting pairing. Confirm that the key-exchange server is listening on the expected IP address and network interface. If the wrong interface is selected, you can configure the default network adapter in:
+4. **Key-exchange server interface**: Review the Home Assistant logs when starting pairing. Confirm that the key-exchange server is listening on the expected IP address and network interface. If Home Assistant has several network interfaces (VLANs, macvlan containers) and the wrong one is used, pick the address on the panel's network in the **Home Assistant IP Address** field of the pairing form (it defaults to the default network adapter's address). For an existing entry, change it with **Reconfigure**. Alternatively, change the default network adapter in:
    `Settings → System → Network → Network Adapter`
 
 ## 🎛️ Integration Configuration Options
