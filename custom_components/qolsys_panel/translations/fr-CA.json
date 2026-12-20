@@ -31,7 +31,13 @@
       },
       "pki_autodiscovery": {
         "title": "Panneau Qolsys - Découverte automatique",
-        "description": "Mode de découverte automatique :\n1. Assurez-vous que Home Assistant et le panneau sont sur le même sous-réseau\n2. Ouvrez la page de jumelage IQ Remote sur le panneau Qolsys\n\nCliquez sur « Soumettre » pour démarrer le jumelage."
+        "description": "Mode de découverte automatique :\n1. Assurez-vous que Home Assistant et le panneau sont sur le même sous-réseau\n2. Ouvrez la page de jumelage IQ Remote sur le panneau Qolsys\n\nCliquez sur « Soumettre » pour démarrer le jumelage.",
+        "data": {
+          "plugin_ip": "Adresse IP de Home Assistant"
+        },
+        "data_description": {
+          "plugin_ip": "Adresse à laquelle le panneau se connecte pendant le jumelage. Liste les adaptateurs activés dans Paramètres → Système → Réseau, celui par défaut étant sélectionné; choisissez celui du réseau du panneau."
+        }
       },
       "existing_pki": {
         "title": "Panneau Qolsys - PKI existant",
