@@ -69,10 +69,10 @@ class AutomationDevice_Siren(QolsysAutomationDeviceEntity, SirenEntity):
         self._attr_name = f"Siren{'' if endpoint == 0 else endpoint} - {self._service.automation_device.device_name}"
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self._service.turn_on()
+        await self._async_command(self._service.turn_on())
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self._service.turn_off()
+        await self._async_command(self._service.turn_off())
 
     @property
     def is_on(self) -> bool | None:

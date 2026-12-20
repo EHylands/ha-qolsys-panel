@@ -2,11 +2,16 @@
 
 import dataclasses
 from typing import Any, cast
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 from conftest import PANEL_MAC
 import pytest
 from qolsys_controller.enum_qolsys import ControllerState, QolsysNotification
+from qolsys_controller.errors import (
+    InvalidVirtualNodeError,
+    QolsysMqttError,
+    QolsysOperationTimeoutError,
+)
 
 from custom_components.qolsys_panel import entity as entity_module
 from custom_components.qolsys_panel.const import DOMAIN
@@ -19,6 +24,7 @@ from custom_components.qolsys_panel.entity import (
     QolsysWeatherEntity,
     QolsysZoneEntity,
 )
+from homeassistant.exceptions import HomeAssistantError
 
 UID = PANEL_MAC
 
@@ -167,6 +173,67 @@ def test_automation_device_missing_raises(controller: MagicMock) -> None:
     controller.state.automation_device.return_value = None
     with pytest.raises(ValueError, match="virtual_node_id"):
         QolsysAutomationDeviceEntity(controller, "5", UID)
+
+
+async def test_automation_device_command_success(controller: MagicMock) -> None:
+    """A successful command is awaited and nothing is raised."""
+    entity = QolsysAutomationDeviceEntity(controller, "5", UID)
+    command = AsyncMock()
+
+    await entity._async_command(command())
+
+    command.assert_awaited_once()
+
+
+async def test_automation_device_command_timeout(controller: MagicMock) -> None:
+    """A panel timeout is surfaced as a translated HomeAssistantError."""
+    entity = QolsysAutomationDeviceEntity(controller, "5", UID)
+    command = AsyncMock(side_effect=QolsysOperationTimeoutError())
+
+    with pytest.raises(HomeAssistantError) as exc_info:
+        await entity._async_command(command())
+
+    assert exc_info.value.translation_domain == DOMAIN
+    assert exc_info.value.translation_key == "operation_timeout"
+    assert isinstance(exc_info.value.__cause__, QolsysOperationTimeoutError)
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        QolsysMqttError("MQTT Command failed due to disconnection"),
+        InvalidVirtualNodeError("5"),
+    ],
+)
+async def test_automation_device_command_failed(
+    controller: MagicMock, error: Exception
+) -> None:
+    """Other library errors name the device and carry the library message."""
+    entity = QolsysAutomationDeviceEntity(controller, "5", UID)
+    entity._autdev.device_name = "Front Door"
+    command = AsyncMock(side_effect=error)
+
+    with pytest.raises(HomeAssistantError) as exc_info:
+        await entity._async_command(command())
+
+    assert exc_info.value.translation_domain == DOMAIN
+    assert exc_info.value.translation_key == "automation_command_failed"
+    assert exc_info.value.translation_placeholders == {
+        "device": "Front Door",
+        "error": str(error),
+    }
+    assert exc_info.value.__cause__ is error
+
+
+async def test_automation_device_command_unexpected_error(
+    controller: MagicMock,
+) -> None:
+    """Non-library exceptions are not swallowed, so real bugs keep their traceback."""
+    entity = QolsysAutomationDeviceEntity(controller, "5", UID)
+    command = AsyncMock(side_effect=RuntimeError("boom"))
+
+    with pytest.raises(RuntimeError, match="boom"):
+        await entity._async_command(command())
 
 
 async def test_ip_camera_entity_register_unregister(controller: MagicMock) -> None:
