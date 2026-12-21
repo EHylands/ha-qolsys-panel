@@ -185,7 +185,7 @@ class AutomationDeviceLockActivityEvent(QolsysAutomationDeviceEntity, EventEntit
     ) -> None:
         """Set up a lock activity event entity."""
         super().__init__(QolsysPanel, virtual_node_id, unique_id)
-        self._attr_unique_id = f"{self._autdev_unique_id}_lock_activity"
+        self._attr_unique_id = f"{self._autdev_unique_id}_automation_history_activity"
 
     @callback
     def _handle_history_event(self, event: Event) -> None:
