@@ -311,6 +311,9 @@
       },
       "camera_doorbell": {
         "name": "Sonnette"
+      },
+      "lock_activity": {
+        "name": "Activité"
       }
     }
   },

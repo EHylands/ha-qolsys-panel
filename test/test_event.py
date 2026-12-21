@@ -1,20 +1,28 @@
 """Tests for the Qolsys Panel Central Scene events."""
 
 from collections import Counter
+import json
+from pathlib import Path
 from typing import Any, NamedTuple, cast
 from unittest.mock import MagicMock
 
 from conftest import PANEL_MAC
 import pytest
-from qolsys_controller.automation.service_central_scene import CentralScene
-from qolsys_controller.enum_qolsys import QolsysNotification
+from qolsys_controller.automation.service_central_scene import (
+    CentralScene,
+    CentralSceneService,
+)
+from qolsys_controller.automation.service_lock import LockService
+from qolsys_controller.enum_qolsys import AutomationDeviceProtocol, QolsysNotification
 from qolsys_controller.observable import Event
 
 from custom_components.qolsys_panel.event import (
     AutomationDeviceCentralSceneEvent,
+    AutomationDeviceLockActivityEvent,
     QolsysIpCameraDoorbellEvent,
     QolsysIpCameraMotionEvent,
     async_setup_entry,
+    lock_event_type,
 )
 from homeassistant.components.event import (
     DoorbellEventType,
@@ -50,8 +58,24 @@ def controller() -> MagicMock:
 
     device = MagicMock()
     device.virtual_node_id = "7"
-    device.service_get_protocol.return_value = [service]
-    c.state.automation_devices = [device]
+    device.service_get_protocol.side_effect = lambda protocol: (
+        [service] if protocol is CentralSceneService else []
+    )
+
+    lock_service = MagicMock()
+    lock_service.endpoint = 0
+    lock = MagicMock()
+    lock.virtual_node_id = "6"
+    lock.protocol = AutomationDeviceProtocol.ZWAVE
+    lock.service_get_protocol.side_effect = lambda protocol: (
+        [lock_service] if protocol is LockService else []
+    )
+    # Zigbee locks get no activity entity: the panel sends no history for them.
+    zigbee_lock = MagicMock()
+    zigbee_lock.virtual_node_id = "7"
+    zigbee_lock.protocol = AutomationDeviceProtocol.ZIGBEE
+    zigbee_lock.service_get_protocol.side_effect = lock.service_get_protocol.side_effect
+    c.state.automation_devices = [device, lock, zigbee_lock]
 
     camera = MagicMock()
     camera.camera_id = "100"
@@ -92,10 +116,11 @@ async def test_async_setup_entry_creates_expected_entities(
 
     add_entities.assert_called_once()
     entities = add_entities.call_args.args[0]
-    # Scenes 1 and 2 have supported events (scene 3 is skipped) + 2 camera events.
-    assert len(entities) == 4
+    # Scenes 1 and 2 (scene 3 is skipped) + 1 lock + 2 camera events.
+    assert len(entities) == 5
     counts = Counter(type(e).__name__ for e in entities)
     assert counts["AutomationDeviceCentralSceneEvent"] == 2
+    assert counts["AutomationDeviceLockActivityEvent"] == 1
     assert counts["QolsysIpCameraMotionEvent"] == 1
     assert counts["QolsysIpCameraDoorbellEvent"] == 1
 
@@ -226,3 +251,94 @@ class TestIpCameraEvents:
         cast(MagicMock, event._camera).unregister.assert_any_call(
             case.notification, callback
         )
+
+
+# A row as a Qolsys IQ panel sent it for a Kwikset Z-Wave lock (node 6).
+def _history_row(event_text: str) -> dict[str, str]:
+    return {
+        "source": "Panel",
+        "device_name": "Front Door",
+        "protocol": "Z-Wave",
+        "_id": "15448",
+        "event": event_text,
+        "field_type": "RECORDS",
+        "node_id": "6",
+    }
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Home Security:Tampering, invalid code", "invalid_code"),
+        ("Access Control:Keypad unlock operation", "keypad_unlock"),
+        ("Access Control:Keypad lock operation", "keypad_lock"),
+        ("Access Control:Manual unlock operation", "manual_unlock"),
+        ("Access Control:Manual lock operation", "manual_lock"),
+        ("Access Control:Something new", "other"),
+        ("Unlocked", None),
+        ("Locked", None),
+        ("", None),
+    ],
+)
+def test_lock_event_type(text: str, expected: str | None) -> None:
+    """Panel history text maps to an event type; bare state rows are skipped."""
+    assert lock_event_type(text) == expected
+
+
+def test_lock_activity_fires_event(controller: MagicMock) -> None:
+    """A wrong-code row fires invalid_code with the panel's text."""
+    event = AutomationDeviceLockActivityEvent(controller, "6", UID)
+    event.async_write_ha_state = MagicMock()
+    assert "invalid_code" in event.event_types
+    assert event.unique_id is not None
+    assert event.unique_id.endswith("_lock_activity")
+
+    row = _history_row("Home Security:Tampering, invalid code")
+    event._handle_history_event(
+        Event(QolsysNotification.AUTOMATION_HISTORY_EVENT, MagicMock(), row)
+    )
+
+    event.async_write_ha_state.assert_called_once()
+    attributes = event.state_attributes
+    assert attributes[EventEntityStateAttribute.EVENT_TYPE] == "invalid_code"
+    assert attributes["panel_event"] == "Home Security:Tampering, invalid code"
+
+
+def test_lock_activity_skips_state_rows(controller: MagicMock) -> None:
+    """The bare Locked/Unlocked rows don't fire an event."""
+    event = AutomationDeviceLockActivityEvent(controller, "6", UID)
+    event.async_write_ha_state = MagicMock()
+
+    row = _history_row("Unlocked")
+    event._handle_history_event(
+        Event(QolsysNotification.AUTOMATION_HISTORY_EVENT, MagicMock(), row)
+    )
+
+    event.async_write_ha_state.assert_not_called()
+    assert event.state is None
+
+
+async def test_lock_activity_register_unregister(controller: MagicMock) -> None:
+    """The entity subscribes/unsubscribes to its lock's history rows."""
+    event = AutomationDeviceLockActivityEvent(controller, "6", UID)
+
+    await event.async_added_to_hass()
+    cast(MagicMock, event._autdev).register.assert_any_call(
+        QolsysNotification.AUTOMATION_HISTORY_EVENT, event._handle_history_event
+    )
+
+    await event.async_will_remove_from_hass()
+    cast(MagicMock, event._autdev).unregister.assert_any_call(
+        QolsysNotification.AUTOMATION_HISTORY_EVENT, event._handle_history_event
+    )
+
+
+@pytest.mark.parametrize(
+    "path", ["strings.json", "translations/en.json", "translations/fr-CA.json"]
+)
+def test_lock_activity_translated(controller: MagicMock, path: str) -> None:
+    """The lock activity name is under entity.event, where HA looks it up."""
+    root = Path(__file__).parent.parent / "custom_components" / "qolsys_panel"
+    strings = json.loads((root / path).read_text(encoding="utf-8"))
+    event = AutomationDeviceLockActivityEvent(controller, "6", UID)
+    assert event.translation_key in strings["entity"]["event"]
