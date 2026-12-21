@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v1.19.0 (2026-12-21)
+
+### ✨ Features
+
+- **i18n**: Add Turkish translation ([#209](https://github.com/EHylands/ha-qolsys-panel/pull/209),
+  [`8741304`](https://github.com/EHylands/ha-qolsys-panel/commit/874130418885ada4ab8a274c94d4d773cd62364d))
+
+
 ## v1.18.0 (2026-12-21)
 
 ### 🤖 Continuous Integration
