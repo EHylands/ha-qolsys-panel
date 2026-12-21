@@ -2,6 +2,20 @@
 
 <!-- version list -->
 
+## v1.18.0 (2026-12-21)
+
+### 🤖 Continuous Integration
+
+- Cap habluetooth<10 and fix lock activity unique_id test
+  ([`9dad034`](https://github.com/EHylands/ha-qolsys-panel/commit/9dad03490fbff615700e41ebfc339a02c0acec2d))
+
+### ✨ Features
+
+- Lock activity event for Z-Wave locks
+  ([#208](https://github.com/EHylands/ha-qolsys-panel/pull/208),
+  [`89f4a8a`](https://github.com/EHylands/ha-qolsys-panel/commit/89f4a8a157656a46419d621c426484ab2046ed12))
+
+
 ## v1.17.0 (2026-12-20)
 
 ### 🐛 Bug Fixes
