@@ -291,7 +291,7 @@ def test_lock_activity_fires_event(controller: MagicMock) -> None:
     event.async_write_ha_state = MagicMock()
     assert "invalid_code" in event.event_types
     assert event.unique_id is not None
-    assert event.unique_id.endswith("_lock_activity")
+    assert event.unique_id.endswith("_automation_history_activity")
 
     row = _history_row("Home Security:Tampering, invalid code")
     event._handle_history_event(

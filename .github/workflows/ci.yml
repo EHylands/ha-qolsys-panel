@@ -70,7 +70,11 @@ jobs:
           else
             QC="qolsys-controller>=0a0"
           fi
-          pip install ruff mypy pytest-homeassistant-custom-component==0.13.367 "$QC"
+          # habluetooth<10: the pinned pytest-homeassistant-custom-component's
+          # mock_bluetooth_adapters fixture patches habluetooth.util.recover_adapter,
+          # which habluetooth 10.0.0 dropped (every test errors at setup). Lift
+          # this cap together with the next bump of the test-harness pin.
+          pip install ruff mypy pytest-homeassistant-custom-component==0.13.367 "habluetooth<10" "$QC"
           # Never test an older controller than the manifest pins: the code may
           # already depend on a pre-release pin that the stable channel's
           # final-only resolve doesn't reach yet, so fall back to the pin.
@@ -101,13 +105,13 @@ jobs:
         run: |
           # Match the stable/beta channel (see the lint job for the rationale):
           # final-only for main, latest incl. pre-releases elsewhere, but never
-          # older than the manifest pin.
+          # older than the manifest pin. habluetooth<10 also as in the lint job.
           if [ "$GITHUB_REF_NAME" = "main" ] || [ "$GITHUB_BASE_REF" = "main" ]; then
             QC="qolsys-controller"
           else
             QC="qolsys-controller>=0a0"
           fi
-          pip install pytest-homeassistant-custom-component==0.13.367 "$QC" mypy pytest-md-report
+          pip install pytest-homeassistant-custom-component==0.13.367 "habluetooth<10" "$QC" mypy pytest-md-report
           PIN="$(python -c 'import json;print(next(r.split("==",1)[1] for r in json.load(open("custom_components/qolsys_panel/manifest.json"))["requirements"] if r.startswith("qolsys-controller==")))')"
           python -c 'import sys;from importlib.metadata import version;from packaging.version import Version as V;sys.exit(V(version("qolsys-controller"))<V(sys.argv[1]))' "$PIN" || pip install "qolsys-controller==$PIN"
       # Run the suite and, via pytest-md-report, emit a plain-markdown per-file
