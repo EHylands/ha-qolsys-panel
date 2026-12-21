@@ -1,0 +1,388 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "abort": {
+      "reconfigure_successful": "Qolsys Panel yeni ayarlarla başarıyla yeniden yapılandırıldı.",
+      "reauth_successful": "Qolsys Panel için yeniden kimlik doğrulama başarılı oldu.",
+      "already_in_progress": "Yapılandırma akışı zaten devam ediyor.",
+      "already_configured": "Qolsys Panel zaten yapılandırılmış.",
+      "unique_id_mismatch": "Bağlanan panel, bu kayıtta yapılandırılmış panelle eşleşmiyor.",
+      "pairing_failed": "Eşleştirme başarısız oldu: {reason}",
+      "no_pki_found": "Mevcut PKI bulunamadı. Oluşturmak için önce panelle eşleştirin."
+    },
+    "progress": {
+      "pairing": "Panelin IQ Remote yapılandırma sayfasındaki **Pair** düğmesine basın.\n\nPanelin {plugin_ip}:{port} adresine bağlanması bekleniyor"
+    },
+    "step": {
+      "user": {
+        "description": "Eşleştirme yöntemini seçin:",
+        "menu_options": {
+          "pki_autodiscovery": "Otomatik Panel Keşfi ve Eşleştirme",
+          "existing_pki": "Mevcut PKI Kullan"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Qolsys Panel - Yeniden Kimlik Doğrulama",
+        "description": "Panel, saklanan istemci sertifikasını reddetti. Yeni bir sertifika oluşturmak için paneli yeniden eşleştirin veya mevcut bir PKI seçin.",
+        "menu_options": {
+          "pki_autodiscovery": "Otomatik Panel Keşfi ve Eşleştirme",
+          "existing_pki": "Mevcut PKI Kullan"
+        }
+      },
+      "pki_autodiscovery": {
+        "title": "Qolsys Panel - Otomatik Panel Keşfi",
+        "description": "Otomatik Keşif Modu:\n1. Home Assistant ve panelin aynı alt ağda olduğundan emin olun\n2. Qolsys Panel üzerinde IQ Remote eşleştirme sayfasını açın\n\nEşleştirmeyi başlatmak için Gönder'e basın.",
+        "data": {
+          "plugin_ip": "Home Assistant IP Adresi"
+        },
+        "data_description": {
+          "plugin_ip": "Eşleştirme sırasında panelin bağlanacağı adres. Ayarlar → Sistem → Ağ altında etkinleştirilen bağdaştırıcıları varsayılanı seçili olarak listeler; panelin bulunduğu ağdaki bağdaştırıcıyı seçin."
+        }
+      },
+      "existing_pki": {
+        "title": "Qolsys Panel - Mevcut PKI",
+        "description": "Mevcut bir istemci sertifikası kullanarak Qolsys Panel'inize bağlanın.",
+        "data": {
+          "random_mac": "PKI Benzersiz Kimliği (random_mac)",
+          "host": "Qolsys Panel IP Adresi"
+        }
+      },
+      "reconfigure": {
+        "title": "Qolsys Panel - Yeniden Yapılandır",
+        "description": "Qolsys Panel bağlantı ayarlarınızı güncelleyin.",
+        "data": {
+          "random_mac": "PKI Benzersiz Kimliği (random_mac)",
+          "host": "Qolsys Panel IP Adresi"
+        }
+      }
+    },
+    "error": {
+      "mqtt_error": "Qolsys Panel MQTT iletişim hatası.",
+      "configuration_error": "Qolsys Panel yapılandırılamadı.",
+      "cannot_connect": "Qolsys Panel bağlantı hatası.",
+      "authentication_failed": "Kimlik bilgileri panel tarafından reddedildi - İmzalı Sertifika Hatası",
+      "private_key_not_found": "PKI için özel anahtar dosyası bulunamadı: {random_mac}",
+      "client_certificate_not_found": "PKI için istemci sertifikası dosyası bulunamadı: {random_mac}",
+      "qolsys_certificate_not_found": "PKI için Qolsys sertifikası dosyası bulunamadı: {random_mac}",
+      "invalid_panel_ip": "Geçersiz Panel IP Adresi: {panel_ip}",
+      "invalid_plugin_ip": "Geçersiz Eklenti IP Adresi: {plugin_ip}",
+      "unknown": "Beklenmeyen bir hata oluştu."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Qolsys Panel - Seçenekler",
+        "data": {
+          "option_arm_code": "Kurulum için Kullanıcı Kodu Gerekli",
+          "option_disarm_code": "Devre Dışı Bırakma için Kullanıcı Kodu Gerekli",
+          "option_trigger_police": "Polis Alarmı Tetiklemeyi Etkinleştir",
+          "option_trigger_auxilliary": "Acil Yardım Alarmı Tetiklemeyi Etkinleştir",
+          "option_trigger_fire": "Yangın Alarmı Tetiklemeyi Etkinleştir",
+          "option_peek_in_picture": "Göz Atma Fotoğrafını Etkinleştir",
+          "option_motion_sensor_delay_enabled": "Hareket Sensörü Gecikmesini Etkinleştir",
+          "option_motion_sensor_delay": "Hareket Sensörleri Gecikmesi (saniye)"
+        },
+        "sections": {
+          "advanced": {
+            "name": "Gelişmiş Ayarlar",
+            "description": "Bunları yalnızca panel bağlantısında sorun giderirken değiştirin.",
+            "data": {
+              "option_mqtt_qos": "MQTT QoS",
+              "option_mqtt_timeout": "MQTT Zaman Aşımı (saniye)",
+              "option_mqtt_command_timeout": "MQTT Komut Zaman Aşımı (saniye)"
+            }
+          }
+        }
+      }
+    }
+  },
+  "selector": {
+    "mqtt_qos": {
+      "options": {
+        "0": "0 - En fazla bir kez",
+        "1": "1 - En az bir kez",
+        "2": "2 - Tam olarak bir kez"
+      }
+    }
+  },
+  "exceptions": {
+    "integration_not_found": {
+      "message": "\"{target}\" entegrasyonu kayıt defterinde bulunamadı."
+    },
+    "not_loaded": {
+      "message": "{target} yüklü değil."
+    },
+    "entity_not_found": {
+      "message": "{entity_id} varlığı varlık kayıt defterinde bulunamadı."
+    },
+    "trigger_police_disabled": {
+      "message": "Polis alarmını tetikleme entegrasyon seçeneklerinde devre dışı bırakılmış."
+    },
+    "trigger_auxiliary_disabled": {
+      "message": "Acil yardım alarmını tetikleme entegrasyon seçeneklerinde devre dışı bırakılmış."
+    },
+    "trigger_fire_disabled": {
+      "message": "Yangın alarmını tetikleme entegrasyon seçeneklerinde devre dışı bırakılmış."
+    },
+    "peek_in_picture_disabled": {
+      "message": "Göz atma fotoğrafı çekme entegrasyon seçeneklerinde devre dışı bırakılmış."
+    },
+    "command_failed": {
+      "message": "İstenen işlem Qolsys Panel üzerinde çalıştırılamadı: {error}"
+    },
+    "authentication_failed": {
+      "message": "Panel için geçersiz kimlik bilgileri."
+    },
+    "connection_timeout": {
+      "message": "Qolsys Panel bağlantısı beklenirken zaman aşımı oluştu."
+    },
+    "configuration_error": {
+      "message": "Qolsys Panel yapılandırma hatası."
+    },
+    "mqtt_error": {
+      "message": "Qolsys Panel MQTT iletişim hatası."
+    },
+    "missing_unique_id": {
+      "message": "Yapılandırma kaydının benzersiz kimliği yok; entegrasyonu yeniden ekleyin."
+    },
+    "invalid_user_code": {
+      "message": "Geçersiz kullanıcı kodu."
+    },
+    "operation_timeout": {
+      "message": "Qolsys Panel zamanında yanıt vermedi."
+    },
+    "automation_command_failed": {
+      "message": "{device} cihazına komut gönderilemedi: {error}"
+    },
+    "arm_failed": {
+      "message": "Bölüm kurulamadı."
+    },
+    "disarm_failed": {
+      "message": "Bölüm devre dışı bırakılamadı."
+    },
+    "zones_require_bypass": {
+      "message": "Açık bölgeler için atlama (bypass) gerekiyor: {zones}. Yine de kurmak için Zorla Kur anahtarını açın."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "latest_dbm": {
+        "name": "Son dBm"
+      },
+      "average_dbm": {
+        "name": "Ortalama dBm"
+      },
+      "powerg_temperature": {
+        "name": "Sıcaklık"
+      },
+      "powerg_light": {
+        "name": "Işık"
+      },
+      "temperature": {
+        "name": "Sıcaklık"
+      },
+      "power": {
+        "name": "Güç"
+      },
+      "battery": {
+        "name": "Pil"
+      },
+      "last_error": {
+        "name": "Son Hata"
+      },
+      "powerg_battery_voltage": {
+        "name": "Pil Voltajı"
+      },
+      "powerg_battery_level": {
+        "name": "Pil Düzeyi"
+      }
+    },
+    "binary_sensor": {
+      "panel_ac_status": {
+        "name": "AC Durumu"
+      },
+      "panel_tamper_state": {
+        "name": "Müdahale"
+      },
+      "panel_battery_status": {
+        "name": "Pil Durumu"
+      },
+      "panel_fail_to_communicate": {
+        "name": "İletişim"
+      },
+      "panel_zwave_controller": {
+        "name": "Z-Wave Denetleyici"
+      },
+      "panel_secure_arming": {
+        "name": "Güvenli Kurulum"
+      },
+      "panel_auto_stay": {
+        "name": "Otomatik Evde Kalma"
+      },
+      "panel_auto_arm_stay": {
+        "name": "Otomatik Evde Kurulum"
+      },
+      "panel_control_4": {
+        "name": "Control4"
+      },
+      "partition_alarm_fire": {
+        "name": "Yangın Alarmı"
+      },
+      "partition_alarm_police": {
+        "name": "Polis Alarmı"
+      },
+      "partition_alarm_gaz": {
+        "name": "CO Alarmı"
+      },
+      "partition_alarm_auxiliary": {
+        "name": "Acil Yardım Alarmı"
+      },
+      "panel_auto_bypass": {
+        "name": "Otomatik Atlama"
+      },
+      "partition_exit_sounds": {
+        "name": "Çıkış Sesleri"
+      },
+      "partition_entry_delays": {
+        "name": "Giriş Gecikmeleri"
+      },
+      "partition_quick_exit": {
+        "name": "Hızlı Çıkış"
+      },
+      "zone_unreachable": {
+        "name": "Durum"
+      },
+      "zone_tamper": {
+        "name": "Müdahale"
+      },
+      "zone_battery_status": {
+        "name": "Pil"
+      },
+      "zone_ac_status": {
+        "name": "AC Durumu"
+      },
+      "doorbell": {
+        "name": "Kapı Zili"
+      },
+      "chime": {
+        "name": "Zil Sesi"
+      },
+      "camera_motion": {
+        "name": "Hareket"
+      },
+      "camera_press": {
+        "name": "Tuş Basımı"
+      },
+      "notification_intrusion": {
+        "name": "İzinsiz Giriş"
+      },
+      "notification_intrusion_endpoint": {
+        "name": "İzinsiz Giriş Uç Noktası {endpoint}"
+      },
+      "notification_door": {
+        "name": "Kapı"
+      },
+      "notification_door_endpoint": {
+        "name": "Kapı Uç Noktası {endpoint}"
+      },
+      "notification_motion": {
+        "name": "Hareket"
+      },
+      "notification_motion_endpoint": {
+        "name": "Hareket Uç Noktası {endpoint}"
+      },
+      "notification_glass_breakage": {
+        "name": "Cam Kırılması"
+      },
+      "notification_glass_breakage_endpoint": {
+        "name": "Cam Kırılması Uç Noktası {endpoint}"
+      },
+      "notification_tamper": {
+        "name": "Müdahale"
+      },
+      "notification_tamper_endpoint": {
+        "name": "Müdahale Uç Noktası {endpoint}"
+      }
+    },
+    "event": {
+      "camera_motion": {
+        "name": "Hareket"
+      },
+      "camera_doorbell": {
+        "name": "Kapı Zili"
+      },
+      "lock_activity": {
+        "name": "Etkinlik"
+      }
+    }
+  },
+  "services": {
+    "update_picture_peek_in": {
+      "description": "Qolsys Panel Göz Atma Fotoğrafını günceller.",
+      "name": "Qolsys Panel - Göz Atma Fotoğrafını Güncelle"
+    },
+    "change_master_volume": {
+      "description": "Paneldeki ana ses düzeyini değiştirir.",
+      "fields": {
+        "volume": {
+          "description": "Yeni ana ses düzeyi (0-15).",
+          "name": "Ses Düzeyi"
+        }
+      },
+      "name": "Qolsys Panel - Ana Ses Düzeyini Değiştir"
+    },
+    "trigger_police": {
+      "description": "Panelde Polis Alarmını tetikler.",
+      "fields": {
+        "entity_id": {
+          "description": "Qolsys Panel Bölümü.",
+          "name": "Bölüm"
+        },
+        "silent": {
+          "description": "Sessiz alarm tetikle.",
+          "name": "Sessiz"
+        }
+      },
+      "name": "Qolsys Panel - Polis Alarmı Tetikle"
+    },
+    "trigger_auxilliary": {
+      "description": "Panelde Acil Yardım Alarmını tetikler.",
+      "fields": {
+        "entity_id": {
+          "description": "Qolsys Panel Bölümü.",
+          "name": "Bölüm"
+        },
+        "silent": {
+          "description": "Sessiz alarm tetikle.",
+          "name": "Sessiz"
+        }
+      },
+      "name": "Qolsys Panel - Acil Yardım Alarmı Tetikle"
+    },
+    "trigger_fire": {
+      "description": "Panelde Yangın Alarmını tetikler.",
+      "fields": {
+        "entity_id": {
+          "description": "Qolsys Panel Bölümü.",
+          "name": "Bölüm"
+        }
+      },
+      "name": "Qolsys Panel - Yangın Alarmı Tetikle"
+    },
+    "quick_exit": {
+      "description": "Panel bölümünde Hızlı Çıkış başlatır; Evde Kuruluyken alarmı tetiklemeden bir kapının açılmasına izin verir.",
+      "fields": {
+        "entity_id": {
+          "description": "Qolsys Panel Bölümü.",
+          "name": "Bölüm"
+        },
+        "duration": {
+          "description": "Hızlı Çıkış süresinin saniye cinsinden uzunluğu.",
+          "name": "Süre"
+        }
+      },
+      "name": "Qolsys Panel - Hızlı Çıkış"
+    }
+  }
+}
