@@ -9,7 +9,7 @@ from typing import Any, cast
 
 from qolsys_controller import qolsys_controller
 from qolsys_controller.automation.device import QolsysAutomationDevice
-from qolsys_controller.automation.protocol_status import StatusProtocol
+from qolsys_controller.automation.service_status import StatusService
 from qolsys_controller.camera_ip import QolsysIpCamera
 from qolsys_controller.enum_qolsys import ControllerState, QolsysNotification
 from qolsys_controller.errors import QolsysError, QolsysOperationTimeoutError
@@ -222,8 +222,8 @@ class QolsysAutomationDeviceEntity(QolsysPanelEntity):
     def available(self) -> bool:
         """Return True if entity is available."""
         status_services = cast(
-            "list[StatusProtocol]",
-            self._autdev.service_get_protocol(StatusProtocol),  # type: ignore[type-abstract]
+            "list[StatusService]",
+            self._autdev.service_get_protocol(StatusService),  # type: ignore[type-abstract]
         )
         for service in status_services:
             if service.is_malfunctioning:
