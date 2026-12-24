@@ -2,6 +2,18 @@
 
 <!-- version list -->
 
+## v1.19.2 (2026-12-24)
+
+### 🐛 Bug Fixes
+
+- Bump qolsys-controller to 1.18.0
+  ([`521b46b`](https://github.com/EHylands/ha-qolsys-panel/commit/521b46b3e7f4bc2f618744c972002f062664ee8c))
+
+- Use StatusService, protocol_status was removed in qolsys-controller 1.18
+  ([#210](https://github.com/EHylands/ha-qolsys-panel/pull/210),
+  [`eb71acf`](https://github.com/EHylands/ha-qolsys-panel/commit/eb71acfec5fe3ff2e681cc5301d1cfd118fd1af6))
+
+
 ## v1.19.1 (2026-12-24)
 
 ### 🐛 Bug Fixes
