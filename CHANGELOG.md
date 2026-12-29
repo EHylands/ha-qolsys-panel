@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v1.19.3 (2026-12-29)
+
+### 🐛 Bug Fixes
+
+- Bump qolsys-controller to 1.18.1
+  ([`a03c4e2`](https://github.com/EHylands/ha-qolsys-panel/commit/a03c4e27941029647199a286c878e387258bc502))
+
+
 ## v1.19.2 (2026-12-24)
 
 ### 🐛 Bug Fixes
